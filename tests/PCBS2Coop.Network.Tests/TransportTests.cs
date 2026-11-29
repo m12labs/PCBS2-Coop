@@ -104,19 +104,18 @@ internal static class TransportTests
         FramedAdmission(t);
         AdmissionAcknowledgementGate(t);
         var native = new byte[] { 1, 2, 3 };
-        var metadata = CoopSavePair.Create(native, new SnapshotPosition(1, 2, 3, new byte[] { 4 }), new[] { new CarrierPayload(new NetObjectId(8), new byte[] { 5, 6 }) });
+        var metadata = CoopSavePair.Create(native, new SnapshotPosition(1, 2, 3, new byte[] { 4 }), new[] { new CarrierPayload(new NetObjectId(8), new byte[] { 5, 6 }) }, CoopCampaign.NewFreeBuild());
         var current = CoopSavePair.Encode(metadata);
-        byte[] Version(string version)
+        byte[] Written(int format, string version)
         {
             var r = new NetDataReader(current); var w = new NetDataWriter();
-            w.Put(r.GetULong()); r.GetString(); w.Put(version); w.Put(r.GetRemainingBytes()); return w.CopyData();
+            w.Put(r.GetULong()); r.GetInt(); w.Put(format); r.GetString(); w.Put(version); w.Put(r.GetRemainingBytes()); return w.CopyData();
         }
-        bool Rejects(string version) { try { CoopSavePair.Decode(Version(version)); return false; } catch (InvalidDataException) { return true; } }
-        foreach (var older in new[] { "0.8", "0.9", "0.10", "0.11" })
-            t.Check(Rejects(older), $"{older} paired save is explicitly refused before the incompatible assembly/activity codecs run");
-        t.Check(Rejects("0.7") && Rejects("9.9") && Rejects("0.15"), "unknown and older incompatible paired saves still fail explicitly");
-        t.Check(!Rejects("0.16") && CoopSavePair.Encode(CoopSavePair.Decode(Version("0.16"))).SequenceEqual(current),
-            "a 0.16 paired save (same format) loads in this build and is written back under this version");
+        bool Rejects(int format, string version) { try { CoopSavePair.Decode(Written(format, version)); return false; } catch (InvalidDataException) { return true; } }
+        t.Check(Rejects(CoopSavePair.SaveFormat - 1, ModVersion.Value) && Rejects(CoopSavePair.SaveFormat + 1, ModVersion.Value),
+            "a paired save in another save format is refused before any world state codec runs");
+        t.Check(!Rejects(CoopSavePair.SaveFormat, "9.9") && CoopSavePair.Encode(CoopSavePair.Decode(Written(CoopSavePair.SaveFormat, "9.9"))).SequenceEqual(current),
+            "a paired save in this save format loads whichever mod version wrote it, and is written back under this version");
         long joinTime = 0;
         using var waiting = new CoopSession(() => joinTime);
         var noWelcome = new WaitingTransport(); var drops = 0; string? reason = null;

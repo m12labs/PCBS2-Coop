@@ -7,8 +7,7 @@ public enum CoopGameMode : byte { FreeBuild = 1, Career = 2 }
 
 /// <summary>
 /// Which run a co-op save belongs to: its mode, a run ID made when the world starts, and the workshop scene it was saved
-/// in. The host writes it into every save pair, and the guest loads the host's snapshot with it. Pairs written before
-/// 0.58 have none and read as <see cref="Legacy"/> (a Free Build world in the Free Build workshop).
+/// in. The host writes it into every save pair, and the guest loads the host's snapshot with it.
 /// </summary>
 public sealed record CoopCampaign(CoopGameMode Mode, Guid RunId, string Scene)
 {
@@ -19,9 +18,6 @@ public sealed record CoopCampaign(CoopGameMode Mode, Guid RunId, string Scene)
     /// (decompile: <c>CareerStatus.UpgradeShop</c> loads <c>Stage_02_Workshop</c>).</summary>
     public const string CareerRenovatedScene = FreeBuildScene;
     private const int MaxSceneLength = 64;
-
-    /// <summary>A pair from before 0.58: Free Build, no run ID.</summary>
-    public static CoopCampaign Legacy { get; } = new(CoopGameMode.FreeBuild, Guid.Empty, FreeBuildScene);
 
     public static CoopCampaign NewFreeBuild() => new(CoopGameMode.FreeBuild, Guid.NewGuid(), FreeBuildScene);
     public static CoopCampaign NewCareer() => new(CoopGameMode.Career, Guid.NewGuid(), CareerStartScene);

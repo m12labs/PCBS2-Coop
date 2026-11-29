@@ -57,8 +57,8 @@ internal static class PackageTests
         var installing = new List<ulong>();
         hw.ItemsInUse = () => installing;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hc, optional: true); l.Guest.RegisterState(gc, optional: true);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hc); l.Guest.RegisterState(gc);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Career, hc); l.Guest.Register(CommandTypes.Career, gc);
         l.Host.Register(CommandTypes.Packages, hw); l.Guest.Register(CommandTypes.Packages, gw);
@@ -157,8 +157,8 @@ internal static class PackageTests
         var hn = new FakeCommerceNative(); var gn = new FakeCommerceNative();
         var hw = new CommerceWorld(ha, hc, hn); var gw = new CommerceWorld(ga, gc, gn);
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hc, optional: true); l.Guest.RegisterState(gc, optional: true);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hc); l.Guest.RegisterState(gc);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Career, hc); l.Guest.Register(CommandTypes.Career, gc);
         l.Host.Register(CommandTypes.Commerce, hw); l.Guest.Register(CommandTypes.Commerce, gw);

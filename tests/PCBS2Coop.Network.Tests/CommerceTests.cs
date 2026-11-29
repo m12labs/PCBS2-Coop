@@ -47,8 +47,8 @@ internal static class CommerceTests
         hw.ShareCheck = (offer, shares, cost) => cost > 1000 ? "There isn't enough cash for those shares." : null;
         hw.SaleCheck = pc => pc.Value == 5 ? null : "That PC isn't on a bench on the host's game.";
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hc, optional: true); l.Guest.RegisterState(gc, optional: true);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hc); l.Guest.RegisterState(gc);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Career, hc); l.Guest.Register(CommandTypes.Career, gc);
         l.Host.Register(CommandTypes.Commerce, hw); l.Guest.Register(CommandTypes.Commerce, gw);
@@ -129,8 +129,8 @@ internal static class CommerceTests
         hw.OrderCheck = (o, lines) => { checkedOrders.Add(lines.Count); return o.Total > 900 ? "There isn't enough cash for this order." : null; };
         hw.SellCheck = items => items.Contains(3UL) ? "That part is being installed." : null;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hc, optional: true); l.Guest.RegisterState(gc, optional: true);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hc); l.Guest.RegisterState(gc);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Career, hc); l.Guest.Register(CommandTypes.Career, gc);
         l.Host.Register(CommandTypes.Commerce, hw); l.Guest.Register(CommandTypes.Commerce, gw);

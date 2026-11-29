@@ -48,7 +48,7 @@ internal static class JobTests
         string? gone = null;
         hw.InboxCheck = a => gone;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Jobs, hw); l.Guest.Register(CommandTypes.Jobs, gw);
         l.Host.BeginGeneration("inbox");
@@ -140,8 +140,8 @@ internal static class JobTests
         t.Check(copy.Mails.OrderBy(m => m.Time).SequenceEqual(new[] { Rent, Shop }), "the e-mails travel with snapshots and saves");
         var old = new NetDataWriter();
         old.Put(true); old.Put(3); old.Put(1); old.Put(1); old.Put((byte)JobState.New); old.Put(0);
-        copy.Read(new NetDataReader(old.CopyData()));
-        t.Check(copy.Bound && copy.Revision == 3 && copy.Jobs.Count == 1 && copy.Mails.Count == 0, "a 0.63 or 0.64 save without e-mails still loads");
+        bool Refused(Action a) { try { a(); return false; } catch (Exception e) when (e is InvalidDataException || Protocol.IsReadError(e)) { return true; } }
+        t.Check(Refused(() => copy.Read(new NetDataReader(old.CopyData()))), "a job state without its e-mail list is refused");
         t.Check(Throws(() => w.BindHost(Start, new[] { Rent, Rent })), "an e-mail bound twice is refused");
 
         var l = new FakeLink(); var ha = new ActivityWorld(new ObjectWorld()); var ga = new ActivityWorld(new ObjectWorld());
@@ -150,7 +150,7 @@ internal static class JobTests
         string? broke = null;
         hw.MailCheck = m => broke;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Jobs, hw); l.Guest.Register(CommandTypes.Jobs, gw);
         l.Host.BeginGeneration("mails");
@@ -198,7 +198,7 @@ internal static class JobTests
         var noSlot = false;
         hw.ActCheck = (act, job, value) => act == JobAct.Accept && noSlot ? "There's no free note slot in the workshop for that job." : null;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Jobs, hw); l.Guest.Register(CommandTypes.Jobs, gw);
         l.Host.BeginGeneration("jobs");

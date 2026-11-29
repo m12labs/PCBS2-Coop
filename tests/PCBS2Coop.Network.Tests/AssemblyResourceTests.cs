@@ -177,7 +177,7 @@ internal static class AssemblyResourceTests
         var snapshot = l.MarkSnapshot(); Send(l.Host, ActivityWorld.Release(H(), hop));
         t.Check(l.Guest.Adopt(out _) && G().Pending == null && ga.Get(ActorSlot.Host)!.Pending == null && l.InStep,
             "a release after the snapshot mark replays over the saved assembly claim before admission");
-        var native = new byte[] { 1, 2, 3 }; var pair = CoopSavePair.Create(native, snapshot, Array.Empty<CarrierPayload>());
+        var native = new byte[] { 1, 2, 3 }; var pair = CoopSavePair.Create(native, snapshot, Array.Empty<CarrierPayload>(), CoopCampaign.NewFreeBuild());
         var unpacked = CoopSavePair.Unpack(CoopSavePair.Pack(native, pair));
         var resume = new FakeLink(); var ro = new ObjectWorld(); var ra = new ActivityWorld(ro);
         resume.Host.RegisterState(ro); resume.Host.RegisterState(ra); resume.Host.BeginGeneration("resume"); resume.Host.RestoreState(unpacked.Metadata.Position.State);

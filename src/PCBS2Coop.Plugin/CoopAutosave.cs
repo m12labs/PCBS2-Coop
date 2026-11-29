@@ -23,7 +23,7 @@ namespace PCBS2Coop;
 /// <c>CareerStatus.AdvanceDay</c>, <c>GameController.ExitGame</c>, <c>Manifest.OnBack</c>, first-day and shop-front
 /// onboarding steps) and <c>SaveCurrentGame</c> (after a workshop load; for Career it calls <c>CreateSaveGame</c>
 /// directly). The host saves after each finished day itself (<see cref="UpdateDayEnd"/>). The native shop renovation
-/// (<c>CareerStatus.UpgradeShop</c>) saves and reloads the workshop itself; since 0.65 the host runs it as a world
+/// (<c>CareerStatus.UpgradeShop</c>) saves and reloads the workshop itself; the host runs it as a world
 /// change (<see cref="SaveForRenovation"/>).</para>
 /// </summary>
 internal sealed partial class CoopController

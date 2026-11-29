@@ -12,7 +12,7 @@ namespace PCBS2Coop;
 /// in place the game's own way: <c>Paste.SetDefaultPaste</c> for paste on, <c>SetApplied(false)</c> and
 /// <c>ClearPaste</c> for paste off, then <c>Case.UpdateGameStatus</c> as the tool's own exit does. The game doesn't save
 /// the paste picture, so the other game shows its default paste, as after a load.
-/// <para>Cleaning (the vacuum) follows the same pattern since 0.64 (<c>NativeComponentEdits.Clean.cs</c>).</para>
+/// <para>Cleaning (the vacuum) follows the same pattern (<c>NativeComponentEdits.Clean.cs</c>).</para>
 /// </summary>
 internal sealed partial class NativeComponentEdits
 {

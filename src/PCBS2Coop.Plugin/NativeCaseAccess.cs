@@ -11,7 +11,7 @@ namespace PCBS2Coop;
 /// integral case panel becomes a host-ordered request (the requester runs the game's own animated removal or install
 /// afterwards); every other install or removal is a component edit (<see cref="NativeComponentEdits"/>, task 4e). The other game shows a panel
 /// change directly, the way the game builds panels when it loads a save, so that player's own work state is untouched.
-/// 0.68 (owner decision, November 10, 2026): the request holds the PC while the requester's game runs the gesture,
+/// Owner decision, November 10, 2026: the request holds the PC while the requester's game runs the gesture,
 /// including Career's hand-turned screws. The requester then reports the panel finished (or taken back when the gesture
 /// stopped with the panel as it was), and only then does the other game show it.
 /// </summary>
@@ -59,7 +59,7 @@ internal sealed class NativeCaseAccess : IPanelNative
     private bool Active => _world.Admitted && _world.Divergence == null && _coop.Objects.Initialized && _coop.Activity.Get(_world.Local) != null;
     /// <summary>A panel request is waiting for the host: saves and snapshots wait for it.</summary>
     internal bool Busy => _pending.Count > 0 || _finishing.Count > 0 || _waiting.Count > 0;
-    /// <summary>0.73: a panel change the other player started isn't shown here yet.</summary>
+    /// <summary>A panel change the other player started isn't shown here yet.</summary>
     internal bool ShowingOther => _waiting.Count > 0;
 
     private static bool PanelSlot(Slot slot) => slot != null && slot.m_slotType is Slot.SlotType.CASE_PART_REQUIRED or Slot.SlotType.CASE_PART_OPTIONAL;
@@ -239,7 +239,7 @@ internal sealed class NativeCaseAccess : IPanelNative
         catch (Exception e) { _coop.ProjectionFailed($"The {what}, but this game could not show it", e); }
     }
 
-    /// <summary>0.71 (owner decision, November 12, 2026): show the other player's finished panel change with the game's own
+    /// <summary>Owner decision, November 12, 2026: show the other player's finished panel change with the game's own
     /// removal or install (animation, automatic screws), the way part edits are replayed, so both games run the same
     /// code; the PCI lock's bracket screws, for one, depend on it. Falls back to the direct change if the replay fails.</summary>
     private void ShowNative(NetObjectId pc, Slot slot, bool remove, string sku, string what)

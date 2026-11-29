@@ -345,7 +345,7 @@ internal sealed class NativeEditReplay
         Finish(run);
     }
 
-    /// <summary>0.70 (game run, November 12): a part whose prefab has a power adapter slot with an automatic part (the
+    /// <summary>Game run, November 12: a part whose prefab has a power adapter slot with an automatic part (the
     /// first Career job's GPU) gets its adapter from <c>Slot.InstantiatePreloadedPart</c>, which starts a second install
     /// state for it on the installing player's game only (not while a PC loads). A replay never enters that state, so
     /// the replaying game showed the GPU without its adapter and went out of sync. Fit it the way a PC load does,
@@ -485,7 +485,7 @@ internal sealed class NativeEditReplay
         var camera = bench.m_workStation != null ? bench.m_workStation.GetComponent<UnityEngine.Camera>() : null;
         if (camera == null) camera = bench.orbitCamera;
         if (camera == null) camera = UnityEngine.Camera.main;
-        // Camera.main is null while this player looks at a monitor (owner's 0.19 run: the guest sat at a desktop
+        // Camera.main is null while this player looks at a monitor (owner's game run: the guest sat at a desktop
         // while the host inserted a USB drive). Use the player's own camera even when disabled, else a hidden one.
         if (camera == null) camera = GameObject.Find("Player")?.transform.Find("Main Camera")?.GetComponent<UnityEngine.Camera>();
         if (camera == null) camera = SpareCamera();

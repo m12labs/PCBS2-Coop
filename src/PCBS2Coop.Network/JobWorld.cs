@@ -445,12 +445,8 @@ public sealed class JobWorld : ICommandHandler, IWorldState
             if (!j.IsValid || _jobs.ContainsKey(j.Id)) throw new InvalidDataException("Invalid job in the job state.");
             _jobs[j.Id] = j;
         }
-        // Saves from 0.63 and 0.64 end here: no e-mails are listed until the host's next update.
-        if (r.AvailableBytes > 0)
-        {
-            try { foreach (var m in InboxUpdate.ReadMails(r)) _mails[(m.Kind, m.Time)] = m; }
-            catch (FormatException e) { throw new InvalidDataException(e.Message); }
-        }
+        try { foreach (var m in InboxUpdate.ReadMails(r)) _mails[(m.Kind, m.Time)] = m; }
+        catch (FormatException e) { throw new InvalidDataException(e.Message); }
         Bound = true;
     }
 }

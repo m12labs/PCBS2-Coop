@@ -991,30 +991,22 @@ internal sealed partial class CoopController
         world.Register(CommandTypes.Customization, Customization.Handler);
         world.Register(CommandTypes.Workshop, Workshop.Handler);
         world.Register(CommandTypes.Career, Career.Handler);
-        // Optional: Free Build worlds and 0.58 careers have no shared career state; the host binds it at generation start.
-        world.RegisterState(Career.Handler, optional: true);
+        world.RegisterState(Career.Handler);
         world.Register(CommandTypes.Commerce, Commerce.Handler);
-        // Optional: Free Build worlds and careers before 0.60 have no shop state; the host binds it at generation start.
-        world.RegisterState(Commerce.Handler, optional: true);
+        world.RegisterState(Commerce.Handler);
         world.Register(CommandTypes.Packages, Packages.Handler);
-        // Optional: Free Build worlds and careers before 0.61 have no package state; the host binds it at generation start.
-        world.RegisterState(Packages.Handler, optional: true);
+        world.RegisterState(Packages.Handler);
         world.Register(CommandTypes.Jobs, Jobs.Handler);
-        // Optional: Free Build worlds and careers before 0.63 have no job state; the host binds it at generation start.
-        world.RegisterState(Jobs.Handler, optional: true);
+        world.RegisterState(Jobs.Handler);
         world.Register(CommandTypes.Day, Day.Handler);
-        // Optional: Free Build worlds and careers before 0.65 have no day state; the host binds it at generation start.
-        world.RegisterState(Day.Handler, optional: true);
+        world.RegisterState(Day.Handler);
         world.Observe(Day.Handler);
         world.Register(CommandTypes.Onboarding, Onboarding.Handler);
-        // Optional: worlds before 0.66 have no tutorial state; the host binds it at generation start.
-        world.RegisterState(Onboarding.Handler, optional: true);
+        world.RegisterState(Onboarding.Handler);
 
-        world.RegisterState(Software.Handler, optional: true);
-        // Optional: saves from before 0.24 have no workshop state (lights, seasonal decoration, pictures).
-        world.RegisterState(Workshop.Handler, optional: true);
-        // Optional: saves from before 0.10 have no workstation state; the host binds it from its loaded world.
-        world.RegisterState(Workstations, optional: true);
+        world.RegisterState(Software.Handler);
+        world.RegisterState(Workshop.Handler);
+        world.RegisterState(Workstations);
         world.Rejected += (OperationId op, RejectReason reason, string text) => Plugin.Logger.LogWarning($"[world] {op} refused: {reason} {text}");
         world.Diverged += (string why) => { Plugin.Logger.LogError($"[world] OUT OF SYNC: {why}"); AnnounceOutOfSync(why); };
         world.GenerationStarted += (uint gen, string why) => { Plugin.Logger.LogInfo($"[world] generation {gen}: {why}"); Replays.Reset(); ClearProjectionFault(); };

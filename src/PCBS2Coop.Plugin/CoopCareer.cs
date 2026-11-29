@@ -6,7 +6,7 @@ namespace PCBS2Coop;
 /// <summary>
 /// Phase 15c, host: after its day has finished, save the career and give the guest the new day (owner decisions,
 /// November 8, 2026). The guest catches up by loading the host's world again, like a short rejoin; the host keeps
-/// playing. The save waits for the usual save guard (nothing mid-change). Since 0.65 (17d) the day ends only when both
+/// playing. The save waits for the usual save guard (nothing mid-change). The day ends only when both
 /// players are ready (<see cref="NativeDay"/>), and a day end that builds the shop renovation runs it instead
 /// (<see cref="UpdateRenovation"/>), which reloads both games.
 /// </summary>

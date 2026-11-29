@@ -1,5 +1,7 @@
 # PCBS2 Co-op synchronization progress
 
+**November 29, 2026 — one version and a save format, version 0.104 (not run in game).** The mod version is the only version for joining; per-feature version markers were removed. Co-op saves have their own save format (1). Co-op worlds from 0.103 and earlier are refused with a reason; start a new world. Version history is in [CHANGELOG.md](../CHANGELOG.md). All 977 automated checks passed.
+
 **November 29, 2026 — performance and Epic join codes, version 0.103.** Power restoration skips repeated native bench and cable searches when a PC needs no work. A same-PC two-instance Free Build retest with name tags had a median of about 144 FPS on 0.101, up from 45–46 FPS on 0.100. Epic Device ID sign-in and lobby creation passed on the Epic install. A second-PC join, world snapshot load, and forced-relay run remain playtest targets. The optional Epic Friends overlay still needs in-game verification. All 964 automated checks passed.
 
 **November 18, 2026 — guest loading screen fixed, versions 0.98–0.99.** Career menu returns clear the native tutorial scene-routing flag, matching normal Exit. The timeout regression passed; the guest clicked the visible Rejoin button and returned to the host workshop with cash105. The fix also covers the shared sync menu-return paths. Broader Career checks remain open. [Evidence](audit/phase-18.md#096099-guest-menu-return-and-visible-rejoin-18b)

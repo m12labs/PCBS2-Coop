@@ -85,13 +85,12 @@ internal sealed class NativeObjectState : IWorldState
     internal static string BenchKey(BenchSlot b) => b == null ? "" : $"{PathOf(b.transform)}|{b.m_type}|{b.m_spawnStage}|{b.m_deliverySubtype}|{b.m_workStation?.m_benchID}";
     private static SaveLoadSystem Saves => Object.FindObjectOfType<SaveLoadSystem>() ?? throw new InvalidDataException("Save system unavailable.");
     private static WorkshopController Workshop => Object.FindObjectOfType<WorkshopController>() ?? throw new InvalidDataException("Workshop unavailable.");
-    /// <summary>The inventory as rows. <paramref name="variants"/> false gives the rows as 0.21 wrote them (no variant
-    /// marks), so its saves keep loading.</summary>
-    private static List<string> CatalogRows(bool variants = true, bool custom = true)
+    /// <summary>The inventory as rows.</summary>
+    private static List<string> CatalogRows()
     {
         // A custom cable bought in the Cable app (phase 11) isn't stock either.
         var customIds = new HashSet<string>(StringComparer.Ordinal);
-        if (custom && PartsDatabase.s_instance?.CustomCableDescs is { } descs)
+        if (PartsDatabase.s_instance?.CustomCableDescs is { } descs)
             foreach (var d in descs) if (!string.IsNullOrEmpty(d?.m_id)) customIds.Add(d.m_id);
         // A Free Build template is reusable stock, not a physical part. Identity is minted when a PC is created.
         var parts = CareerStatus.Get()?.GetInventory() ?? throw new InvalidDataException("Inventory unavailable.");
@@ -102,24 +101,18 @@ internal sealed class NativeObjectState : IWorldState
         {
             if (p == null) { rows.Add("null"); continue; }
             var variant = PartVariants.Of(p);
-            if (custom && (customIds.Contains(p.GetPartId()) || p.TryCast<CableSetPartInstance>() != null)) variant = variant == "" ? "custom" : variant + "; custom";
-            rows.Add(p.GetIl2CppType().FullName + ":" + p.GetPartId() + (!variants || variant == "" ? "" : "/" + variant));
+            if (customIds.Contains(p.GetPartId()) || p.TryCast<CableSetPartInstance>() != null) variant = variant == "" ? "custom" : variant + "; custom";
+            rows.Add(p.GetIl2CppType().FullName + ":" + p.GetPartId() + (variant == "" ? "" : "/" + variant));
         }
         rows.Sort(StringComparer.Ordinal);
         return rows;
     }
-    /// <summary>The catalog binding written since 0.21: the stock rows only, marked with this prefix.</summary>
-    private const string CatalogV2 = "v2:";
     /// <summary>A removed case panel waits in the inventory as "Case_SKU/Panel" (game run p8i). The game's save doesn't
     /// keep that entry, so after any reload the inventory has one row fewer. It isn't stock: leave it out.</summary>
     private static bool Stock(string row) => row.IndexOf('/') < 0;
     private static string CatalogHash() => CatalogHash(CatalogRows());
-    private static string CatalogHash(List<string> rows) => CatalogV2 + RowsHash(rows.Where(Stock));
-    /// <summary>The binding as saved: 0.21 stock-only, or the whole inventory as 0.20 and earlier wrote it.</summary>
-    private static bool CatalogMatches(string saved, List<string> rows, List<string> plain) =>
-        saved != null && (saved.StartsWith(CatalogV2, StringComparison.Ordinal)
-            ? saved == CatalogHash(rows) || saved == CatalogHash(plain) || saved == CatalogHash(CatalogRows(custom: false)) // 0.22 had no custom marks
-            : saved == RowsHash(plain));
+    /// <summary>The catalog binding: a hash of the stock rows only.</summary>
+    private static string CatalogHash(List<string> rows) => RowsHash(rows.Where(Stock));
     private static string RowsHash(IEnumerable<string> rows) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join("\n", rows))));
     /// <summary>The inventory rows at this game's last capture or load, to say what changed (diagnostics only).</summary>
     private static List<string> s_lastCatalogRows;
@@ -353,7 +346,7 @@ internal sealed class NativeObjectState : IWorldState
         NativeProjection.Run(() => mesh.OnPickup());
         var record = bench.GetComputer(true); // the record after the pickup side effects (runs SaveComputer)
         if (record?.caseID == null) throw new InvalidDataException("the bench PC has no save record");
-        // 0.68 (game run, November 10): a tutorial outline on the case stayed where the other player picked it up.
+        // Game run, November 10: a tutorial outline on the case stayed where the other player picked it up.
         try { if (mesh.IsOutlined) NativeProjection.Run(() => mesh.SetOutline(false, 0, true, false)); }
         catch (Exception e) { Plugin.Logger.LogWarning($"[objects] PC {pc.Id}: its outline could not be cleared before the pickup: {e.Message}"); }
         NativeProjection.Run(() => bench.DestroyComputer());
@@ -888,14 +881,6 @@ internal sealed class NativeObjectState : IWorldState
         if (length is < 1 or > Protocol.MaxModStateBytes || length > r.AvailableBytes) throw new InvalidDataException("Invalid object model length.");
         var bytes = new byte[length]; r.GetBytes(bytes, length);
         var model = new ObjectWorld(); model.Read(new NetDataReader(bytes));
-        var pcs = model.Pcs.Select(NativeAssembly.NormalizeStandoffBindings).ToArray();
-        if (!pcs.SequenceEqual(model.Pcs))
-        {
-            // Import the migrated keys before any identity is live in the receiving registry.
-            var migrated = new ObjectWorld();
-            migrated.Replace(model.WorldId, model.NextId, model.Locations, pcs, model.Retired);
-            model = migrated;
-        }
         var catalog = r.GetString(128);
         var count = r.GetInt();
         if (count != model.Pcs.Count) throw new InvalidDataException("Incomplete saved PC bindings.");
@@ -929,7 +914,7 @@ internal sealed class NativeObjectState : IWorldState
             }
             _carrierRecords = _loadingCarriers == null ? new() : new(_loadingCarriers);
             var loadedRows = CatalogRows();
-            if (!CatalogMatches(catalog, loadedRows, CatalogRows(variants: false, custom: false)))
+            if (catalog != CatalogHash(loadedRows))
             {
                 Plugin.Logger.LogWarning($"[objects] the loaded Free Build inventory ({loadedRows.Count} entries) differs from the saved one; " +
                     (s_lastCatalogRows != null ? "since this game's last capture: " + Diff(s_lastCatalogRows, loadedRows) : "entries: " + string.Join(", ", loadedRows)) + ".");
@@ -1063,7 +1048,7 @@ internal sealed class NativeObjectState : IWorldState
         }
         void Array(string path, IEnumerable items)
         { if (items == null) return; var i = 0; foreach (var item in items) Add(path + "[" + i++ + "]", (PartInstance)item); }
-        // 0.68: an adapter's index follows the case's adapter slot list, which differed between the two games by an
+        // An adapter's index follows the case's adapter slot list, which differed between the two games by an
         // empty (destroyed) slot. Name adapters by their order among the filled entries instead.
         void Filled(string path, IEnumerable items)
         { if (items == null) return; var i = 0; foreach (var item in items) if (item != null) Add(path + "[" + i++ + "]", (PartInstance)item); }

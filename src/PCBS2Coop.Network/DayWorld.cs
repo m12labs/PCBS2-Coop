@@ -138,8 +138,8 @@ public sealed class DayWorld : ICommandHandler, IWorldState, IChangeObserver
         if (!r.GetBool()) return;
         var day = r.GetInt();
         if (day is < 0 or > MaxDay) throw new InvalidDataException("Invalid day state.");
-        // Through 0.76 zero meant no mark. The optional flag distinguishes ready on the first Career day.
-        var ready = r.AvailableBytes > 0 ? r.GetBool() : day > 0;
+        // The flag tells a ready mark on the first Career day (day zero) from no mark.
+        var ready = r.GetBool();
         if (!ready && day != 0) throw new InvalidDataException("A missing ready mark has a day.");
         ReadyDay = day; HasReady = ready; Bound = true;
     }

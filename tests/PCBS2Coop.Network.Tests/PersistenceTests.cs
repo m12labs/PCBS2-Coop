@@ -42,39 +42,52 @@ internal static class PersistenceTests
         return output.ToArray();
     }
 
-    /// <summary>The layout 0.16–0.20 wrote: the world state stored as is.</summary>
-    private static byte[] OldLayout(string version, byte[] native, byte[] state)
+    /// <summary>A sidecar from before save formats ("PC2PAIR" + digit, then the writer's mod version).</summary>
+    private static byte[] OldLayout(ulong magic, string version, byte[] native, byte[] state)
     {
         var w = new NetDataWriter();
-        w.Put(0x3152494150324350UL); w.Put(version); w.Put(native.Length); w.Put(SHA256.HashData(native));
+        w.Put(magic); w.Put(version); w.Put(native.Length); w.Put(SHA256.HashData(native));
         w.Put(1U); w.Put(5UL); w.Put(77UL); w.Put(state.Length); w.Put(state); w.Put(0);
+        return w.CopyData();
+    }
+
+    /// <summary>This build's magic with another save format number (the rest is never reached).</summary>
+    private static byte[] FormatLayout(int format, string writer)
+    {
+        var w = new NetDataWriter();
+        w.Put(0x53504F4F43324350UL); w.Put(format); w.Put(writer);
         return w.CopyData();
     }
 
     private static void Layouts(Checker t)
     {
-        t.Section("Persistence: save layouts and versions");
+        t.Section("Persistence: save format");
         var native = new byte[] { 3, 1, 4, 1, 5 }; var state = new byte[] { 0, 0, 0, 0 };
-        var meta = CoopSavePair.Create(native, new SnapshotPosition(1, 5, 77, state), Array.Empty<CarrierPayload>());
+        var meta = CoopSavePair.Create(native, new SnapshotPosition(1, 5, 77, state), Array.Empty<CarrierPayload>(), CoopCampaign.NewFreeBuild());
         var encoded = CoopSavePair.Encode(meta);
-        t.Check(BitConverter.ToUInt64(encoded, 0) == 0x3352494150324350UL && CoopSavePair.Decode(encoded).Position.State.SequenceEqual(state),
-            "this version writes the compressed layout (with its campaign, 0.58) and reads it back");
-        var old = CoopSavePair.Decode(OldLayout("0.20", native, state));
-        t.Check(old.Position.State.SequenceEqual(state) && old.Position.Revision == 5, "a 0.20 save (uncompressed layout) still loads");
-        string Message(string version)
+        t.Check(BitConverter.ToUInt64(encoded, 0) == 0x53504F4F43324350UL && BitConverter.ToInt32(encoded, 8) == CoopSavePair.SaveFormat &&
+                CoopSavePair.Decode(encoded).Position.State.SequenceEqual(state),
+            $"this build writes save format {CoopSavePair.SaveFormat} and reads it back");
+        string Message(byte[] data)
         {
-            try { CoopSavePair.Decode(OldLayout(version, native, state)); return ""; }
+            try { CoopSavePair.Decode(data); return ""; }
             catch (InvalidDataException e) { return e.Message; }
         }
-        var current = Version.Parse(ModVersion.Value);
-        var future = $"{current.Major}.{checked(current.Minor + 1)}";
-        var older = Message("0.15"); var newer = Message(future); var junk = Message("x\u0001y");
-        t.Check(older.Contains("0.15") && older.Contains("0.16 onwards"), $"a 0.15 save is refused with a clear reason ({older})");
-        t.Check(newer.Contains("newer") && newer.Contains(future), $"a save from a newer mod version says to update ({newer})");
-        t.Check(junk.Contains("unknown"), "an unreadable version string is not echoed");
+        foreach (var (magic, version) in new[] { (0x3152494150324350UL, "0.20"), (0x3252494150324350UL, "0.57"), (0x3352494150324350UL, "0.103") })
+        {
+            var refused = Message(OldLayout(magic, version, native, state));
+            t.Check(refused.Contains(version) && refused.Contains("older co-op save format"),
+                $"a {version} save from before save formats is refused and names its version ({refused})");
+        }
+        var newer = Message(FormatLayout(CoopSavePair.SaveFormat + 1, "9.9"));
+        t.Check(newer.Contains("newer") && newer.Contains("9.9"), $"a save in a newer format says to update ({newer})");
+        var older = Message(FormatLayout(CoopSavePair.SaveFormat - 1, "0.104"));
+        t.Check(older.Contains("older co-op save format") && older.Contains("0.104"), $"a save in an older format is refused with a clear reason ({older})");
+        t.Check(Message(FormatLayout(CoopSavePair.SaveFormat + 1, "x\u0001y")).Contains("unknown"), "an unreadable version string is not echoed");
         var foreign = (byte[])encoded.Clone(); foreign[0] ^= 0xFF;
         t.Check(Throws(() => CoopSavePair.Decode(foreign)), "a file that isn't a co-op save is refused");
-        t.Check(CoopSavePair.VersionProblem(ModVersion.Value) == null && CoopSavePair.VersionProblem("0.16") == null, "0.16 to this version load");
+        t.Check(CoopSavePair.FormatProblem(CoopSavePair.SaveFormat, "anything") == null,
+            "the save format, not the mod version that wrote it, decides whether a save loads");
     }
 
     private static void Backups(Checker t)
@@ -90,7 +103,7 @@ internal static class PersistenceTests
             void Save(byte[] native, ulong revision)
             {
                 File.WriteAllBytes(path, native);
-                CoopSavePair.WriteSidecar(path, native, CoopSavePair.Create(native, new SnapshotPosition(1, revision, 9, new byte[] { 0, 0, 0, 0 }), Array.Empty<CarrierPayload>()));
+                CoopSavePair.WriteSidecar(path, native, CoopSavePair.Create(native, new SnapshotPosition(1, revision, 9, new byte[] { 0, 0, 0, 0 }), Array.Empty<CarrierPayload>(), CoopCampaign.NewFreeBuild()));
             }
             ulong Revision(string p) => CoopSavePair.ReadSidecar(p).Position.Revision;
             t.Check(!CoopSaveBackups.Keep(path, backups), "nothing to keep before the first save");

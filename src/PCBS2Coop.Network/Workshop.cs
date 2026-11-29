@@ -74,7 +74,6 @@ public sealed class WorkshopWorld : ICommandHandler, IWorldState
     public const string Busy = "Someone is decorating the workshop.";
     /// <summary>The game's <c>DecorationID</c>: default, Halloween, Christmas.</summary>
     public const byte MaxDecoration = 3;
-    private const byte StateVersion = 1;
 
     private readonly ObjectWorld _objects;
     private readonly ActivityWorld _activity;
@@ -323,7 +322,6 @@ public sealed class WorkshopWorld : ICommandHandler, IWorldState
 
     public void Write(NetDataWriter w)
     {
-        w.Put(StateVersion);
         w.Put((byte)(LightsOn == null ? 0 : LightsOn.Value ? 2 : 1));
         w.Put(ActiveDecoration); w.Put(Season);
         var d = Decorator; w.Put((byte)(d ?? 0)); w.Put(d == null ? 0UL : _decorator!.Value.Epoch);
@@ -335,7 +333,6 @@ public sealed class WorkshopWorld : ICommandHandler, IWorldState
     public void Read(NetDataReader r)
     {
         Reset();
-        if (r.GetByte() != StateVersion) throw new InvalidDataException("Unknown workshop state version.");
         var lights = r.GetByte();
         if (lights > 2) throw new InvalidDataException("Invalid light state.");
         LightsOn = lights == 0 ? null : lights == 2;

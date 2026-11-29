@@ -725,7 +725,7 @@ internal sealed class Phase3Probe
         if (SaveLoadSystem.WaitingOnThread()) throw new IOException("Package fixture save timed out.");
         var file = File.Exists(path + ".zip") ? path + ".zip" : path;
         var bytes = File.ReadAllBytes(file);
-        Network.CoopSavePair.WriteSidecar(file, bytes, Network.CoopSavePair.Create(bytes, position, carriers));
+        Network.CoopSavePair.WriteSidecar(file, bytes, Network.CoopSavePair.Create(bytes, position, carriers, Network.CoopCampaign.NewFreeBuild()));
         var target = Path.Combine(AutoTest.IsolatedSaveDir, "ReloadFixture", "autofreebuild.binary.zip");
         Directory.CreateDirectory(Path.GetDirectoryName(target));
         File.Copy(file, target, true); File.Copy(file + ".coop", target + ".coop", true);

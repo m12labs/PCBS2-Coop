@@ -164,7 +164,7 @@ internal sealed class NativeAssembly : IAssemblyNative
         catch (Exception e) { c.ProjectionFailed("A loaded PC's assembly manifest could not be published", e); }
     }
 
-    /// <summary>0.69 (game run, November 10): the game's save doesn't always bring a case panel back the way it was. The
+    /// <summary>Game run, November 10: the game's save doesn't always bring a case panel back the way it was. The
     /// first Career job's PCI lock, removed on both games, came back fitted when the guest reloaded the PC from the host's
     /// record. Panel presence is a shared fact (4d): after a native load, fit or remove panels to match the model. Panels
     /// carried by a removed panel are left to it. Returns whether anything changed.</summary>
@@ -282,15 +282,14 @@ internal sealed class NativeAssembly : IAssemblyNative
             r => (rows[(r.Parent, r.Binding)].Native, rows[(r.Parent, r.Binding)].OccupantMesh)));
     }
 
-    /// <summary>Model resources this game doesn't show: those on a removed panel (4d case access) and, since 0.71, bracket
-    /// screws and a fitted PCI lock's screws (manifests written before 0.71 still list them).</summary>
+    /// <summary>Model resources this game doesn't show: those on a removed panel (4d case access) and a fitted PCI lock's
+    /// screws.</summary>
     private static HashSet<NetObjectId> Ignored(PcFact pc, HashSet<(NetObjectId, string)> locks)
     {
         var ignored = AssemblyResources.Dormant(pc);
         var byId = pc.Resources.ToDictionary(r => r.Id);
         foreach (var r in pc.Resources)
         {
-            if (r.Kind == AssemblyResourceKind.Screw && BracketScrew(LastSegment(r.Binding))) ignored.Add(r.Id);
             if (r.Kind == AssemblyResourceKind.Slot && r.IntegralPart != "" && locks.Contains((r.Parent, r.Binding)))
                 foreach (var id in r.Carries) if (byId.TryGetValue(id, out var c) && c.Kind == AssemblyResourceKind.Screw) ignored.Add(id);
         }
@@ -298,13 +297,6 @@ internal sealed class NativeAssembly : IAssemblyNative
     }
 
     private static bool BracketScrew(string name) => name.StartsWith("screwStandoff", StringComparison.OrdinalIgnoreCase);
-    /// <summary>The native object name in a binding ("Screw:a[0]/b[1]/screwStandoff (1)[0]#0" -> "screwStandoff (1)[0]#0").</summary>
-    private static string LastSegment(string binding)
-    {
-        var slash = binding.LastIndexOf('/');
-        var colon = binding.IndexOf(':');
-        return binding[(Math.Max(slash, colon) + 1)..];
-    }
 
     private static void Check(PcFact pc, IReadOnlyList<AssemblyTemplate> actual, HashSet<(NetObjectId, string)> locks)
     {
@@ -313,7 +305,7 @@ internal sealed class NativeAssembly : IAssemblyNative
         var live = pc.Resources.Where(r => !dormant.Contains(r.Id)).ToArray();
         if (live.Length != actual.Count)
         {
-            // 0.68: name what differs, so a game run shows which resources a Career gesture added or left out.
+            // Name what differs, so a game run shows which resources a Career gesture added or left out.
             var shared = live.Select(r => (r.Parent, r.Binding)).ToHashSet();
             var native = actual.Select(r => (r.Parent, r.Binding)).ToHashSet();
             string Keys(IEnumerable<(NetObjectId Parent, string Binding)> keys) => string.Join(", ", keys.Take(24).Select(k => $"{k.Parent.Value}:{k.Binding}"));
@@ -324,7 +316,7 @@ internal sealed class NativeAssembly : IAssemblyNative
         var ids = actual.Select(r => byKey.TryGetValue((r.Parent, r.Binding), out var known) ? known.Id : default).ToArray();
         IEnumerable<NetObjectId> Live(IEnumerable<NetObjectId> list) => list.Where(id => !dormant.Contains(id));
         bool Same(IEnumerable<NetObjectId> expected, IReadOnlyList<int> native) => Live(expected).SequenceEqual(native.Select(j => ids[j]).OrderBy(x => x.Value));
-        // A slot saved before 0.21 can still list the dynamic pins Scan now leaves out; a fresh scan lists fewer.
+        // A slot's coupled list may hold dynamic pins that Scan leaves out, so a fresh scan can list fewer.
         bool Within(IEnumerable<NetObjectId> expected, IReadOnlyList<int> native) => native.Select(j => ids[j]).All(Live(expected).Contains);
         string List(IEnumerable<NetObjectId> list) => string.Join(",", list.Select(x => x.Value));
         string Natives(IReadOnlyList<int> rows) => string.Join(",", rows.Select(j => ids[j].IsNone ? "?" + actual[j].Binding : ids[j].Value.ToString()));
@@ -377,29 +369,6 @@ internal sealed class NativeAssembly : IAssemblyNative
     private const string GeneratedStandoff = "Standoff(Clone)";
     private static string StandoffBinding(int index) => $"Screw:@standoff[{index}]#0";
     private static NetObjectId MotherboardId(PcFact pc) => pc.Links.FirstOrDefault(link => link.Path == "motherboardID")?.Part ?? default;
-
-    /// <summary>Older saves key generated standoffs by their transient parent and sibling index. They are identical
-    /// at rest and moved as a group with the motherboard. Keep their IDs and links while updating their binding keys.</summary>
-    internal static PcFact NormalizeStandoffBindings(PcFact pc)
-    {
-        var board = MotherboardId(pc);
-        if (board.IsNone) return pc;
-        static int LegacyIndex(string binding)
-        {
-            var start = binding.LastIndexOf(GeneratedStandoff + "[", StringComparison.Ordinal);
-            if (start < "Screw:".Length || (start != "Screw:".Length && binding[start - 1] != '/') ||
-                !binding.EndsWith("]#0", StringComparison.Ordinal)) return -1;
-            return int.TryParse(binding.AsSpan(start + GeneratedStandoff.Length + 1, binding.Length - start - GeneratedStandoff.Length - 4), out var index)
-                ? index : -1;
-        }
-        var legacy = pc.Resources.Where(r => r.Parent == board && r.Kind == AssemblyResourceKind.Screw && r.NativeType == nameof(Screw))
-            .Select(r => (r.Id, Index: LegacyIndex(r.Binding))).Where(r => r.Index >= 0)
-            .OrderBy(r => r.Index).Select((r, i) => (r.Id, Key: StandoffBinding(i))).ToDictionary(r => r.Id, r => r.Key);
-        return legacy.Count == 0 ? pc : pc with
-        {
-            Resources = pc.Resources.Select(r => legacy.TryGetValue(r.Id, out var key) ? r with { Binding = key } : r).ToArray(),
-        };
-    }
 
     private static string Signature(PcFact pc, ComputerSave save, IReadOnlyList<string> internalConnectors)
     {
@@ -507,7 +476,7 @@ internal sealed class NativeAssembly : IAssemblyNative
             if (fitted != null && !Preview(fitted) && observed.m_slotType is Slot.SlotType.CASE_PART_REQUIRED or Slot.SlotType.CASE_PART_OPTIONAL && Integral(fitted) != "")
                 panels.Add(fitted.transform.Pointer);
         }
-        // 0.71 (owner decision, November 12, 2026): bracket screws aren't shared. The game makes the screws that hold a PCI
+        // Owner decision, November 12, 2026: bracket screws aren't shared. The game makes the screws that hold a PCI
         // card ("screwStandoff ...", Slot.InstantiatePCIScrews) and deletes the ones a fitted PCI lock covers
         // (Slot.RemoveContainedScrews) only when a player fits a part, never when a PC loads, and moves them into a PCI lock
         // shown the load way. So each game handles them, and the PCI lock's own screws, itself.

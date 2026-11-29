@@ -29,7 +29,7 @@ internal static class WorkstationTests
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
         l.Host.Register(CommandTypes.PeripheralSwap, hw); l.Guest.Register(CommandTypes.PeripheralSwap, gw);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.BeginGeneration("workstations");
         var host = PlayerId.New(); var guest = PlayerId.New();
         var origin = new InstanceProvenance(InstanceOrigin.Baseline, host, default);
@@ -132,20 +132,15 @@ internal static class WorkstationTests
                 Throws(() => copy.Read(new NetDataReader(new byte[] { 1, 0, 0, 0, 2 }))),
             "duplicate slots, invalid bench IDs, trailing and truncated state are refused");
 
-        // A save written before 0.10 has no workstation state: the restore leaves it empty for the host to recapture,
-        // while every other registered state is still required.
-        var older = new WorldSync(ActorSlot.Host, _ => { }); var olderObjects = new ObjectWorld();
-        older.RegisterState(olderObjects); older.BeginGeneration("old");
-        olderObjects.Replace(ho.WorldId, ho.NextId, ho.Locations, ho.Pcs, ho.Retired);
-        var oldState = older.CapturePosition().State;
-        var newer = new WorldSync(ActorSlot.Host, _ => { }); var newerObjects = new ObjectWorld();
-        var newerSlots = new WorkstationWorld(newerObjects, new ActivityWorld(newerObjects), new FakePeripheralNative());
-        newer.RegisterState(newerObjects); newer.RegisterState(newerSlots, optional: true); newer.BeginGeneration("new");
-        newer.RestoreState(oldState);
-        t.Check(newerObjects.Pcs.Count == 2 && !newerSlots.Bound, "an older save without workstation state restores, leaving the bindings for recapture");
+        // Every registered state is required: a state without the workstation table doesn't restore.
+        var partial = new WorldSync(ActorSlot.Host, _ => { }); var partialObjects = new ObjectWorld();
+        partial.RegisterState(partialObjects); partial.BeginGeneration("partial");
+        partialObjects.Replace(ho.WorldId, ho.NextId, ho.Locations, ho.Pcs, ho.Retired);
+        var partialState = partial.CapturePosition().State;
         var strict = new WorldSync(ActorSlot.Host, _ => { }); var strictObjects = new ObjectWorld();
-        strict.RegisterState(strictObjects); strict.RegisterState(new ActivityWorld(strictObjects)); strict.BeginGeneration("strict");
-        t.Check(Throws(() => strict.RestoreState(oldState)), "a missing required state still fails the restore");
+        var strictSlots = new WorkstationWorld(strictObjects, new ActivityWorld(strictObjects), new FakePeripheralNative());
+        strict.RegisterState(strictObjects); strict.RegisterState(strictSlots); strict.BeginGeneration("strict");
+        t.Check(Throws(() => strict.RestoreState(partialState)), "a state missing the workstation table fails the restore");
         var unbound = new WorkstationWorld(ho, ha, hn);
         t.Check(!unbound.Validate(new(new(ActorSlot.Host, 1), 1, 1), new NetDataReader(WorkstationWorld.Swap(E(ha, ActorSlot.Host), 3, 10, "x", "MON-a"))).Accepted,
             "swaps are refused until the host has captured the workstations");

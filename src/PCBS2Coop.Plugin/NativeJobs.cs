@@ -36,7 +36,6 @@ namespace PCBS2Coop;
 internal sealed partial class NativeJobs : IJobNative
 {
     private const float ObserveEvery = 1f, PendingTimeout = 20f, DayHold = 90f;
-    private const byte Layout = 2;
     private const int Slots = 22;
 
     private readonly CoopController _coop;
@@ -271,7 +270,7 @@ internal sealed partial class NativeJobs : IJobNative
         using var output = new MemoryStream();
         using (var z = new DeflateStream(output, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(raw, 0, raw.Length);
         var w = new NetDataWriter();
-        w.Put(Layout); w.Put(d.m_nextJobId); w.Put(d.m_numberJobsCompleted); w.Put(d.m_quitJobs); w.Put(d.m_fiveStarJobs);
+        w.Put(d.m_nextJobId); w.Put(d.m_numberJobsCompleted); w.Put(d.m_quitJobs); w.Put(d.m_fiveStarJobs);
         w.Put(d.m_lastJobID != null); if (d.m_lastJobID != null) w.Put(d.m_lastJobID);
         // Job.OnDeserialization recomputes this display cache from a detached PC graph. Preserve the host's
         // actual value explicitly, including null/empty, instead of publishing that different local cache.
@@ -295,21 +294,15 @@ internal sealed partial class NativeJobs : IJobNative
     private static void Unpack(CareerStatus.State d, byte[] data)
     {
         var r = new NetDataReader(data);
-        var layout = r.GetByte();
-        if (layout is not (1 or Layout)) throw new InvalidDataException("the host's inbox has a layout this version doesn't read");
         var next = r.GetInt(); var completed = r.GetInt(); var quit = r.GetInt(); var five = r.GetInt();
         var last = r.GetBool() ? r.GetString(1024) : null;
-        Dictionary<int, string> statuses = null;
-        if (layout >= 2)
+        var count = r.GetInt();
+        if (count is < 0 or > InboxUpdate.MaxJobs) throw new InvalidDataException("Invalid native job status count.");
+        var statuses = new Dictionary<int, string>();
+        for (var i = 0; i < count; i++)
         {
-            var count = r.GetInt();
-            if (count is < 0 or > InboxUpdate.MaxJobs) throw new InvalidDataException("Invalid native job status count.");
-            statuses = new();
-            for (var i = 0; i < count; i++)
-            {
-                var id = r.GetInt(); var text = r.GetBool() ? r.GetString(4096) : null;
-                if (!statuses.TryAdd(id, text)) throw new InvalidDataException("Invalid native job status identity.");
-            }
+            var id = r.GetInt(); var text = r.GetBool() ? r.GetString(4096) : null;
+            if (!statuses.TryAdd(id, text)) throw new InvalidDataException("Invalid native job status identity.");
         }
         if (r.AvailableBytes is < 1 or > JobWorld.MaxBytes) throw new InvalidDataException("the host's inbox data is missing");
         var compressed = r.GetRemainingBytes();
@@ -327,14 +320,11 @@ internal sealed partial class NativeJobs : IJobNative
             if (graph.Length != Slots || stream.Position != stream.Length) throw new InvalidDataException("the host's inbox has an unexpected shape");
         }
         finally { stream.Dispose(); }
-        if (statuses != null)
-        {
-            // Validate and restore the detached graph before replacing any live list.
-            var jobs = AllJobs(Enumerable.Range(0, 7).Select(i => As<JobList>(graph[i], i))).Select(x => x.Job).ToArray();
-            if (jobs.Length != statuses.Count || jobs.Any(j => !statuses.ContainsKey(j.m_id)))
-                throw new InvalidDataException("The native job status map does not match its graph.");
-            foreach (var job in jobs) job.m_pcStatus = statuses[job.m_id];
-        }
+        // Validate and restore the detached graph before replacing any live list.
+        var jobs = AllJobs(Enumerable.Range(0, 7).Select(i => As<JobList>(graph[i], i))).Select(x => x.Job).ToArray();
+        if (jobs.Length != statuses.Count || jobs.Any(j => !statuses.ContainsKey(j.m_id)))
+            throw new InvalidDataException("The native job status map does not match its graph.");
+        foreach (var job in jobs) job.m_pcStatus = statuses[job.m_id];
         NativeProjection.Run(() =>
         {
             Take(d, graph);

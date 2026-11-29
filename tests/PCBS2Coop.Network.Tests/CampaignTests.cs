@@ -27,8 +27,6 @@ internal static class CampaignTests
         t.Check(career.Mode == CoopGameMode.Career && career.RunId != Guid.Empty && career.Scene == "Stage_02_Workshop_Shop_Rundown",
             "a new career gets its own run ID and starts in the run-down shop");
         t.Check(CoopCampaign.NewCareer().RunId != career.RunId && CoopCampaign.NewFreeBuild().RunId != Guid.Empty, "every new run has a different ID");
-        t.Check(CoopCampaign.Legacy.Mode == CoopGameMode.FreeBuild && CoopCampaign.Legacy.RunId == Guid.Empty && CoopCampaign.Legacy.Scene == "Stage_02_Workshop",
-            "saves from before Career read as Free Build in the Free Build workshop");
         t.Check(CoopCampaign.Supports(CoopGameMode.Career, "Stage_02_Workshop_Shop_Rundown") && CoopCampaign.Supports(CoopGameMode.Career, "Stage_02_Workshop") &&
                 !CoopCampaign.Supports(CoopGameMode.FreeBuild, "Stage_02_Workshop_Shop_Rundown") && !CoopCampaign.Supports(CoopGameMode.Career, "Stage_03_Other") &&
                 !CoopCampaign.Supports(CoopGameMode.Career, null),
@@ -46,26 +44,17 @@ internal static class CampaignTests
         t.Check(junk.Contains("unknown") && !junk.Contains("\u0001"), "an unreadable scene name isn't echoed");
     }
 
-    /// <summary>The 0.21–0.57 layout: compressed state, no campaign.</summary>
-    private static byte[] PackedLayout(string version)
-    {
-        var w = new NetDataWriter();
-        w.Put(0x3252494150324350UL); w.Put(version); w.Put(Native.Length); w.Put(SHA256.HashData(Native));
-        w.Put(Position.Generation); w.Put(Position.Revision); w.Put(Position.ChainHash);
-        Protocol.WriteBlob(w, Protocol.PackState(Position.State)); w.Put(0);
-        return w.CopyData();
-    }
-
-    /// <summary>This version's layout with a campaign written by hand (to test what reading refuses).</summary>
+    /// <summary>This build's layout with a campaign written by hand (to test what reading refuses). <paramref name="tail"/>
+    /// replaces the flag byte.</summary>
     private static byte[] CampaignLayout(byte mode, string scene, byte[]? tail = null)
     {
         var w = new NetDataWriter();
-        w.Put(0x3352494150324350UL); w.Put(ModVersion.Value);
+        w.Put(0x53504F4F43324350UL); w.Put(CoopSavePair.SaveFormat); w.Put(ModVersion.Value);
         w.Put(mode); w.Put(Guid.NewGuid().ToByteArray()); w.Put(scene, 64);
         w.Put(Native.Length); w.Put(SHA256.HashData(Native));
         w.Put(Position.Generation); w.Put(Position.Revision); w.Put(Position.ChainHash);
         Protocol.WriteBlob(w, Protocol.PackState(Position.State)); w.Put(0);
-        if (tail != null) w.Put(tail);
+        w.Put(tail ?? new byte[] { 0 });
         return w.CopyData();
     }
 
@@ -76,14 +65,13 @@ internal static class CampaignTests
         var meta = CoopSavePair.Create(Native, Position, Array.Empty<CarrierPayload>(), career);
         var encoded = CoopSavePair.Encode(meta);
         var back = CoopSavePair.Decode(encoded);
-        t.Check(BitConverter.ToUInt64(encoded, 0) == 0x3352494150324350UL && back.Campaign == career && back.Position.Revision == Position.Revision &&
-                back.Position.State.SequenceEqual(Position.State), "this version writes the campaign layout and reads mode, run and scene back");
-        var free = CoopSavePair.Decode(CoopSavePair.Encode(CoopSavePair.Create(Native, Position, Array.Empty<CarrierPayload>())));
-        t.Check(free.Campaign == CoopCampaign.Legacy, "a pair made without a campaign is a legacy Free Build pair");
-        var old = CoopSavePair.Decode(PackedLayout("0.57"));
-        t.Check(old.Campaign == CoopCampaign.Legacy && old.Position.State.SequenceEqual(Position.State) && CoopSavePair.VersionProblem("0.57") == null,
-            "a 0.57 co-op save still loads, as a Free Build world");
-        t.Check(CoopSavePair.Decode(PackedLayout("0.16")).Campaign.Mode == CoopGameMode.FreeBuild, "the oldest readable saves read as Free Build too");
+        t.Check(back.Campaign == career && back.Position.Revision == Position.Revision && back.Position.State.SequenceEqual(Position.State),
+            "a save pair reads mode, run and scene back");
+        var free = CoopCampaign.NewFreeBuild();
+        t.Check(CoopSavePair.Decode(CoopSavePair.Encode(CoopSavePair.Create(Native, Position, Array.Empty<CarrierPayload>(), free))).Campaign == free,
+            "a Free Build pair keeps its own run ID");
+        t.Check(CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene)).Campaign.Mode == CoopGameMode.Career,
+            "the hand-written layout matches what this build reads");
         var bad = Message(() => CoopSavePair.Decode(CampaignLayout(2, "Stage_07_Elsewhere")));
         t.Check(bad.Contains("Stage_07_Elsewhere"), $"a saved career in an unsupported workshop is refused with its scene ({bad})");
         t.Check(Throws(() => CoopSavePair.Decode(CampaignLayout(9, "Stage_02_Workshop"))), "an unknown game mode is refused");
@@ -102,10 +90,11 @@ internal static class CampaignTests
                 !back.Rebind, "the renovation's pair keeps its mark in the file and in a copy; other pairs don't have it");
         t.Check(!CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene)).Rebind &&
                 CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerRenovatedScene, new byte[] { 1 })).Rebind,
-            "a pair from 0.66 (no flag byte) restores its IDs; the flag byte is read when present");
+            "the flag byte decides whether a pair restores its IDs or binds afresh");
         t.Check(Throws(() => CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene, new byte[] { 2 }))) &&
-                Throws(() => CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene, new byte[] { 0, 0 }))),
-            "an unknown flag or extra bytes are refused");
+                Throws(() => CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene, new byte[] { 0, 0 }))) &&
+                Throws(() => CoopSavePair.Decode(CampaignLayout(2, CoopCampaign.CareerStartScene, Array.Empty<byte>()))),
+            "an unknown flag, extra bytes or a missing flag byte are refused");
     }
 
     private static void Folders(Checker t)

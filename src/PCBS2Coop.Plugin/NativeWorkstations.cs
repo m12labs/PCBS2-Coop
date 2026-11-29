@@ -96,7 +96,7 @@ internal sealed class NativeWorkstations : IPeripheralNative, IWorldState
     }
 
     /// <summary>Host, at a generation start: bind the slot table from the loaded world. A restored state (a paired save)
-    /// must match it exactly; a save from before 0.10 has none and is bound from the world. <paramref name="rebind"/>
+    /// must match it exactly; a new world has none and is bound from the world. <paramref name="rebind"/>
     /// (the save before a /sync reload): the host's game is the reference, so take what it shows.</summary>
     internal void CaptureHost(bool rebind = false)
     {

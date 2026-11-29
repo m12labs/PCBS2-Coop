@@ -31,7 +31,7 @@ public interface IPanelNative
 /// panels of a case (side, front and other case-part slots). A panel's own screws and latches stay in the model while
 /// it is off (<see cref="AssemblyResources.Dormant"/>) and come back with it. Refused while the other player's
 /// operation holds that PC, while something is mounted on the panel, or when the host's game can't do it.
-/// <para>0.68 (owner decision, November 10, 2026): Career panels need their screws turned by hand. The request holds
+/// <para>Owner decision, November 10, 2026: Career panels need their screws turned by hand. The request holds
 /// the whole PC for the requester until their game reports the panel fully off or fully on (<see cref="Finish"/>). The
 /// other game shows the change only then. A gesture that stops part-way takes the change back.</para></summary>
 public sealed class CasePanelWorld : ICommandHandler

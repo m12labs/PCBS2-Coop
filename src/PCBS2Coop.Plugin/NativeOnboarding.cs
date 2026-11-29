@@ -29,9 +29,9 @@ internal sealed class NativeOnboarding : IOnboardingNative
     private readonly Dictionary<string, (OperationId Op, float At)> _pending = new(StringComparer.Ordinal);
     private float _next;
     private bool _readFailed;
-    /// <summary>0.73: the other player's steps this game holds until their part change is shown here.</summary>
+    /// <summary>The other player's steps this game holds until their part change is shown here.</summary>
     private readonly Dictionary<string, float> _held = new(StringComparer.Ordinal);
-    /// <summary>0.73: the step this game last followed for each tutorial, when, and whether that was a second try.</summary>
+    /// <summary>The step this game last followed for each tutorial, when, and whether that was a second try.</summary>
     private readonly Dictionary<string, (int To, float At, bool Again)> _followed = new(StringComparer.Ordinal);
 
     public NativeOnboarding(CoopController coop, WorldSync world)
@@ -134,7 +134,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
         Follow(fact);
     }
 
-    /// <summary>0.73 (game run 6, November 12, 2026): a tutorial step checks this game's PC. At INSTALL_PCI the game puts
+    /// <summary>Game run 6, November 12, 2026: a tutorial step checks this game's PC. At INSTALL_PCI the game puts
     /// the tutorial back to INSTALL_GPU when the first GPU slot is empty (<c>NewStartOnboarding.InstallPCILock</c>, 0x832300).
     /// The host's tutorial moved on as their GPU went in, but in Career the guest shows that install once the host
     /// commits it, so the guest's game went back a step and both games followed it there, with the GPU in. A game now
@@ -163,7 +163,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
         }
     }
 
-    /// <summary>0.73: this game's tutorial went back a step right after following the other player forward, because its
+    /// <summary>This game's tutorial went back a step right after following the other player forward, because its
     /// step code checked a PC change not yet shown here. Follow again once it is, instead of moving the other player
     /// back; a second time it is shared as this player's move.</summary>
     private bool WentBack(OnboardingFact fact, OnboardingFact shared, float now)
@@ -217,10 +217,10 @@ internal sealed class NativeOnboarding : IOnboardingNative
         PerifBenchID.BenchSlot4, PerifBenchID.BenchSlot5, PerifBenchID.BenchSlot6,
     };
 
-    /// <summary>0.68 (game run, November 10): the outlines a step drew stay on the game that follows it, because the
+    /// <summary>Game run, November 10: the outlines a step drew stay on the game that follows it, because the
     /// step's own end (a pickup, a drop, a removal) ran on the other game. Clear the tutorial's action tips and their
     /// outlines, the workbench highlights and case outlines; this game's tutorial code draws the new step's own again.
-    /// 0.69 (game run, November 10): the flashing yellow outline of a tutorial target (the PC, the GPU) is the game's
+    /// Game run, November 10: the flashing yellow outline of a tutorial target (the PC, the GPU) is the game's
     /// <c>CustomOutline</c> in its action-tip colour, which outlives its tip; turn those off too.</summary>
     private static void ClearHighlights(string type)
     {
@@ -245,7 +245,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
 
     private static readonly HashSet<string> PrunedLogged = new(StringComparer.Ordinal);
 
-    /// <summary>0.70 (game run, November 12): the game draws outlines from a static list
+    /// <summary>Game run, November 12: the game draws outlines from a static list
     /// (<c>CustomOutline.OutlineMeshDict</c>) that nothing clears when the outlined object goes away. A delivery box or
     /// PC the other player took is removed here by the co-op sync, not by this game's own pickup, so its flashing yellow
     /// outline stayed in the air. Drop entries whose object is destroyed or hidden.</summary>
@@ -280,7 +280,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
     /// <summary>A step-end handler of the game's own tutorial is running for the other player's step.</summary>
     [ThreadStatic] private static bool s_stepEnd;
 
-    /// <summary>0.71 (owner suggestion, November 12): the game ends a first-tutorial step in its event handler
+    /// <summary>Owner suggestion, November 12: the game ends a first-tutorial step in its event handler
     /// (<c>NewStartOnboarding.OnDeliveryCollected</c>, <c>OnCasePickup</c>), which hides that step's markers (the
     /// delivery area's yellow box) and highlights, and shows the next step's prompt. The handler runs on the game whose
     /// player did it. When this game follows the other player past such a step, run the same handler here (its tutorial
@@ -423,7 +423,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
 
     private const int ReadNoteStep = 4; // NewStartEnum.READ_NOTE
 
-    /// <summary>0.69 (game run, November 10): Uncle Tim's note (<c>InteractableNote</c>) belongs to the first Career
+    /// <summary>Game run, November 10: Uncle Tim's note (<c>InteractableNote</c>) belongs to the first Career
     /// tutorial. Its step code places it (<c>SetupNoteForReload</c> after a load) and hides it once read
     /// (<c>ReadNote</c>), so a game that follows those steps never showed it, or kept it with its yellow frame after the
     /// other player read it. Place it when following the read-the-note step, and hide it when following a later one.</summary>
@@ -486,7 +486,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
         }
     }
 
-    /// <summary>0.68 (game run, November 10): the first Career tutorial's PC steps look up the side panel, the PCI lock
+    /// <summary>Game run, November 10: the first Career tutorial's PC steps look up the side panel, the PCI lock
     /// and its covers when this player enters work mode. When the other player already took one off, the game's own
     /// step code fails (<c>RemoveSidePanel</c>), and the work mode it was entering stops part-way. In co-op that step is
     /// skipped instead; the shared tutorial step still follows the other player.</summary>

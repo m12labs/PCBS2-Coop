@@ -60,7 +60,7 @@ internal static class WorkshopTests
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Workshop, hw); l.Guest.Register(CommandTypes.Workshop, gw);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.PcLifecycle, hp); l.Guest.Register(CommandTypes.PcLifecycle, gp);
         l.Host.BeginGeneration("workshop");
         var host = PlayerId.New(); var guest = PlayerId.New();

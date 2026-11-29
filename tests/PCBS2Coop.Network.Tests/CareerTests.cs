@@ -70,7 +70,7 @@ internal static class CareerTests
         var hn = new FakeCareerNative(); var gn = new FakeCareerNative();
         var hw = new CareerWorld(ha, hn); var gw = new CareerWorld(ga, gn);
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hw, optional: true); l.Guest.RegisterState(gw, optional: true);
+        l.Host.RegisterState(hw); l.Guest.RegisterState(gw);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Career, hw); l.Guest.Register(CommandTypes.Career, gw);
         l.Host.BeginGeneration("career");

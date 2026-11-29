@@ -66,8 +66,8 @@ internal static class DayTests
         var hostDay = 5; string? busy = null;
         hd.ReadyCheck = day => day != hostDay ? "the host's game is on another day." : busy;
         l.Host.RegisterState(ha); l.Guest.RegisterState(ga);
-        l.Host.RegisterState(hj, optional: true); l.Guest.RegisterState(gj, optional: true);
-        l.Host.RegisterState(hd, optional: true); l.Guest.RegisterState(gd, optional: true);
+        l.Host.RegisterState(hj); l.Guest.RegisterState(gj);
+        l.Host.RegisterState(hd); l.Guest.RegisterState(gd);
         l.Host.Register(CommandTypes.ActorActivity, ha); l.Guest.Register(CommandTypes.ActorActivity, ga);
         l.Host.Register(CommandTypes.Jobs, hj); l.Guest.Register(CommandTypes.Jobs, gj);
         l.Host.Register(CommandTypes.Day, hd); l.Guest.Register(CommandTypes.Day, gd);
@@ -132,11 +132,9 @@ internal static class DayTests
         t.Check(copy.GuestReady(0), "a ready mark for day zero survives the snapshot");
         Send(l.Host, ActivityWorld.Presence(ActorSlot.Guest, default), CommandTypes.ActorActivity);
         t.Check(!hd.GuestReady(0) && !gd.GuestReady(0) && hn.Days.Last() == null && gn.Days.Last() == null, "departure clears a day-zero ready mark on both peers");
-        var legacy = new NetDataWriter(); legacy.Put(true); legacy.Put(0);
-        copy.Read(new NetDataReader(legacy.CopyData()));
-        t.Check(copy.Bound && !copy.HasReady && !copy.GuestReady(0), "an older snapshot's zero still means no ready mark");
-        legacy.Reset(); legacy.Put(true); legacy.Put(5); copy.Read(new NetDataReader(legacy.CopyData()));
-        t.Check(copy.GuestReady(5), "an older snapshot's positive ready mark still loads");
+        var noFlag = new NetDataWriter(); noFlag.Put(true); noFlag.Put(5);
+        bool Refused(Action a) { try { a(); return false; } catch (Exception e) when (e is InvalidDataException || Protocol.IsReadError(e)) { return true; } }
+        t.Check(Refused(() => copy.Read(new NetDataReader(noFlag.CopyData()))), "a day state without its ready flag is refused");
         copy.Reset();
         t.Check(!copy.Bound && copy.ReadyDay == 0, "a new world generation starts unbound and not ready");
 

@@ -98,7 +98,7 @@ internal sealed class NativeCareer : ICareerNative
     }
 
     /// <summary>Every owned item on this game, list by list in the game's order.</summary>
-    /// <summary>0.71 (game run, November 12): a removed case panel waits in the inventory as "Case_SKU/Panel" (game run
+    /// <summary>Game run, November 12: a removed case panel waits in the inventory as "Case_SKU/Panel" (game run
     /// p8i). Each game adds its own when it removes or shows the removal, so as a shared item it was on the host's list
     /// but not the guest's, and the guest's career failed every frame. Panel presence is shared by the panel command
     /// (<see cref="CasePanelWorld"/>); the panel item stays with each game.</summary>

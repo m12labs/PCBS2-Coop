@@ -235,7 +235,7 @@ internal static class GamePatches
     [HarmonyPatch(typeof(SaveLoadSystem), nameof(SaveLoadSystem.SaveComputer))]
     private static class ComputerSaveHook
     {
-        /// <summary>0.69 (game run, November 10): the save names power adapters by <c>Case.powerAdapterSlots</c>, which the
+        /// <summary>Game run, November 10: the save names power adapters by <c>Case.powerAdapterSlots</c>, which the
         /// game rebuilds when its own player installs a part, not when the other player's install is replayed here. The
         /// replaying game then saved the GPU without its adapter. In co-op, rebuild the list before every PC save.</summary>
         private static void Prefix(Case caseToSave)

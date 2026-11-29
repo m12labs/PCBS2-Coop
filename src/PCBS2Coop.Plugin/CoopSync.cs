@@ -64,8 +64,8 @@ internal sealed partial class CoopController
     /// <summary>Why this game is out of sync with the host's world, or null.</summary>
     public string OutOfSync => !Session.IsRunning ? null : Session.World?.Divergence ?? _projectionFault ?? (Objects.Initialized ? Objects.ProjectionFault : null);
 
-    /// <summary>An adapter could not show an accepted change on this game (H4/H5: before 0.11 this was only a notice,
-    /// so the game silently disagreed with the host). Out of sync until the next generation or admission.</summary>
+    /// <summary>An adapter could not show an accepted change on this game (H4/H5: a notice alone
+    /// would let the game silently disagree with the host). Out of sync until the next generation or admission.</summary>
     internal void ProjectionFailed(string what, Exception e)
     {
         Plugin.Logger.LogError($"[world] {what}: {e}");

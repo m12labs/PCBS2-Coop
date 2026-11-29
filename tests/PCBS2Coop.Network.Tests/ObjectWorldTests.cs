@@ -55,14 +55,14 @@ internal static class ObjectWorldTests
         t.Section("Objects: paired native saves and both carriers");
         var native = new byte[] { 1, 4, 9, 16 }; var position = new SnapshotPosition(2, 17, 123, bytes);
         var payloads = new[] { new CarrierPayload(new(3), new byte[] { 8, 9 }), new CarrierPayload(new(5), new byte[] { 8, 9 }) };
-        var metadata = CoopSavePair.Create(native, position, payloads);
+        var metadata = CoopSavePair.Create(native, position, payloads, CoopCampaign.NewFreeBuild());
         var pair = CoopSavePair.Unpack(CoopSavePair.Pack(native, metadata));
         t.Check(pair.Native.SequenceEqual(native) && pair.Metadata.Position.State.SequenceEqual(bytes) && pair.Metadata.Carriers.Select(x => x.Pc).SequenceEqual(payloads.Select(x => x.Pc)),
             "native game bytes, both carried PC payloads and identities travel as one verified pair");
         t.Check(Throws(() => CoopSavePair.Verify(new byte[] { 2, 4, 9, 16 }, metadata)), "mismatched native/mod save pair explicitly rejected");
         t.Check(Throws(() => CoopSavePair.Unpack(CoopSavePair.Pack(native, metadata)[..^1])), "truncated paired transfer rejected");
-        t.Check(Throws(() => CoopSavePair.Create(native, position, new[] { payloads[0], payloads[0] })), "duplicate carrier payload binding rejected");
-        t.Check(Throws(() => CoopSavePair.Create(native, position, new[] { new CarrierPayload(new(3), new byte[CoopSavePair.MaxCarrierBytes + 1]) })), "oversized native carrier payload refused before native deserialization");
+        t.Check(Throws(() => CoopSavePair.Create(native, position, new[] { payloads[0], payloads[0] }, CoopCampaign.NewFreeBuild())), "duplicate carrier payload binding rejected");
+        t.Check(Throws(() => CoopSavePair.Create(native, position, new[] { new CarrierPayload(new(3), new byte[CoopSavePair.MaxCarrierBytes + 1]) }, CoopCampaign.NewFreeBuild())), "oversized native carrier payload refused before native deserialization");
         var dir = Path.Combine(Path.GetTempPath(), "pcbs2-pair-test-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
         try

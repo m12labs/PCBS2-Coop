@@ -45,7 +45,7 @@ internal static class CareerFaultTests
             Hd.ReadyCheck = day => day != HostDay ? "the host's game is on another day." : null;
             Hs.OrderCheck = (o, _) => o.Total > Hc.Facts.Cash ? "There isn't enough cash for this order." : null;
             L.Host.RegisterState(Ha); L.Guest.RegisterState(Ga);
-            foreach (var (h, g) in States) { L.Host.RegisterState(h, optional: true); L.Guest.RegisterState(g, optional: true); }
+            foreach (var (h, g) in States) { L.Host.RegisterState(h); L.Guest.RegisterState(g); }
             L.Host.Register(CommandTypes.ActorActivity, Ha); L.Guest.Register(CommandTypes.ActorActivity, Ga);
             L.Host.Register(CommandTypes.Career, Hc); L.Guest.Register(CommandTypes.Career, Gc);
             L.Host.Register(CommandTypes.Commerce, Hs); L.Guest.Register(CommandTypes.Commerce, Gs);

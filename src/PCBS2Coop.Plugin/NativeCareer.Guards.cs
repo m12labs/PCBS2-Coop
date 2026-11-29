@@ -5,9 +5,9 @@ namespace PCBS2Coop;
 
 /// <summary>
 /// Career actions phases 16–17 will share (owner decision, November 8, 2026): until then the host does them and the
-/// guest takes the results; the guest's own are refused with a notice. Shop checkout and part sales are shared since
-/// 0.60 (<see cref="CommerceHooks"/>); job actions since 0.63 (<see cref="JobHooks"/>), whose guest hooks send them
-/// before the game reaches the <c>CareerStatus</c> job calls below, which stay as backstops. Since 0.65 (17d) the
+/// guest takes the results; the guest's own are refused with a notice. Shop checkout and part sales are shared
+/// (<see cref="CommerceHooks"/>), and so are job actions (<see cref="JobHooks"/>), whose guest hooks send them
+/// before the game reaches the <c>CareerStatus</c> job calls below, which stay as backstops. The
 /// host's End Day waits until both players are ready (<see cref="NativeDay"/>). A click the other player's desktop mirrors here
 /// (<see cref="NativeDesktopInput.Injecting"/>) never runs the action on this game: the host's result arrives as a
 /// career update, and a guest's mirrored action stays refused on the host too. Native addresses checked distinct

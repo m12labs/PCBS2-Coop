@@ -40,7 +40,7 @@ internal sealed partial class NativeComponentEdits
         private static string FilledId(string id) => id?.EndsWith(FilledSplitterSuffix, StringComparison.Ordinal) == true ? id : null;
     }
 
-    /// <summary>0.68 (game run, November 10): <c>Case.RefreshPowerAdapterSlots</c> takes the case's cached slots of
+    /// <summary>Game run, November 10: <c>Case.RefreshPowerAdapterSlots</c> takes the case's cached slots of
     /// that type, which can still hold a destroyed slot (for example a GPU preview's). The save writes
     /// <c>powerAdapterIDs</c> by index into this list and a load fills it by index, so a gap moved the adapter of the
     /// first Career job's GPU to a different index on each game. Keep only live slots.</summary>
