@@ -62,7 +62,7 @@ internal sealed class RemotePlayerView
         _labelText.text = activity == null ? _name : _name + "\n<size=60%>" + activity + "</size>";
     }
 
-    private RemotePlayerView(GameObject root, Transform visual, Transform label, Animator animator, Transform carryAnchor)
+    private RemotePlayerView(GameObject root, Transform visual, Transform label, Animator animator, Transform carryAnchor, bool nameTagsOnly)
     {
         _root = root;
         _visual = visual;
@@ -71,13 +71,14 @@ internal sealed class RemotePlayerView
         _name = _labelText?.text ?? "";
         _animator = animator;
         _carryAnchor = carryAnchor;
+        NameTagsOnly = nameTagsOnly;
         var volume = carryAnchor != null ? carryAnchor.Find("CarryVolume") : null;
         if (volume != null) _carryVolume = volume.localScale;
         _supportsWorkPose = animator != null && animator.layerCount > UpperBodyLayer && animator.HasState(UpperBodyLayer, WorkbenchState);
     }
 
-    /// <summary>"model" for the animated character, "capsule" for the fallback.</summary>
-    public string BodyLook => _animator != null ? "model" : "capsule";
+    public bool NameTagsOnly { get; }
+    public string BodyLook => NameTagsOnly ? "name tag" : _animator != null ? "model" : "capsule";
     /// <summary>Smoothed horizontal speed of the view in m/s (drives the animation).</summary>
     public float GroundSpeed => _speed;
     public string PoseLook => _carrying ? "Carry" : _workPose.ToString();
@@ -122,10 +123,9 @@ internal sealed class RemotePlayerView
         };
     }
 
-    public static RemotePlayerView Create(string name)
+    public static RemotePlayerView Create(string name, bool nameTagsOnly)
     {
         var root = new GameObject("PCBS2Coop Remote " + name);
-        var color = name == "Host" ? new Color(0.95f, 0.55f, 0.1f) : new Color(0.2f, 0.6f, 1f);
 
         // Everything visible hangs under Visual, which Update lowers onto the floor (see SnapToFloor).
         var visual = new GameObject("Visual").transform;
@@ -133,13 +133,18 @@ internal sealed class RemotePlayerView
 
         Animator animator = null;
         Transform anchor = null;
-        try { animator = BuildModel(visual, color, out anchor); }
-        catch (Exception e) { Plugin.Logger.LogWarning($"[model] building the character failed ({e.GetType().Name}: {e.Message}); using the capsule."); }
-        if (animator == null) BuildCapsule(visual, color);
+        if (!nameTagsOnly)
+        {
+            var color = name == "Host" ? new Color(0.95f, 0.55f, 0.1f) : new Color(0.2f, 0.6f, 1f);
+            try { animator = BuildModel(visual, color, out anchor); }
+            catch (Exception e) { Plugin.Logger.LogWarning($"[model] building the character failed ({e.GetType().Name}: {e.Message}); using the capsule."); }
+            if (animator == null) BuildCapsule(visual, color);
+        }
 
         var label = CreateLabel(visual, name);
-        Plugin.Logger.LogInfo($"Spawned remote player '{name}' ({(animator != null ? "model" : "capsule")}).");
-        return new RemotePlayerView(root, visual, label, animator, anchor);
+        var view = new RemotePlayerView(root, visual, label, animator, anchor, nameTagsOnly);
+        Plugin.Logger.LogInfo($"Spawned remote player '{name}' ({view.BodyLook}).");
+        return view;
     }
 
     /// <summary>Instantiate the character and paint copies of its plain Lit material with the palette colours.</summary>
@@ -211,8 +216,11 @@ internal sealed class RemotePlayerView
         var dt = Time.deltaTime;
         var k = 1f - Mathf.Exp(-15f * dt);
         t.position = Vector3.Lerp(t.position, _targetPos, k);
-        t.rotation = Quaternion.Euler(0, Mathf.LerpAngle(t.eulerAngles.y, _targetYaw, k), 0);
-        SnapToFloor(t.position, k);
+        if (!NameTagsOnly)
+        {
+            t.rotation = Quaternion.Euler(0, Mathf.LerpAngle(t.eulerAngles.y, _targetYaw, k), 0);
+            SnapToFloor(t.position, k);
+        }
 
         var cam = Camera.main ?? GameController.Get()?.GetActiveCamera();
         if (cam != null)
@@ -224,6 +232,7 @@ internal sealed class RemotePlayerView
             if (_visual.gameObject.activeSelf != visible) _visual.gameObject.SetActive(visible);
             if (visible) _label.rotation = Quaternion.LookRotation(_label.position - cam.transform.position);
         }
+        if (NameTagsOnly) return;
         if (_animator != null && _visual.gameObject.activeSelf) Animate(t.position, dt);
         else _lastPos = t.position;
         UpdateCarryBox();

@@ -31,6 +31,22 @@ internal static class TransportTests
         });
         t.Check(received != null && received.SequenceEqual(original) && incoming.Failure == null, "large message arrives intact despite writer reuse and native saturation");
         t.Check(frameLimit && !outgoing.Pending && outgoing.QueuedBytes == 0, "all frames bounded to 64 KiB and queue drains");
+        var eosSender = new PacketStream(frameBytes: 1170);
+        var eosReceiver = new PacketStream(frameBytes: 1170);
+        var snapshotChunk = original.AsSpan(0, Protocol.SnapshotChunkBytes).ToArray();
+        byte[]? eosChunk = null;
+        var eosFrames = 0;
+        var eosFramesFit = true;
+        eosSender.Enqueue(snapshotChunk, bulk: true);
+        eosSender.Pump(frame =>
+        {
+            eosFrames++;
+            eosFramesFit &= frame.Length <= 1170;
+            eosChunk = eosReceiver.Receive(frame, out _) ?? eosChunk;
+            return FrameSendResult.Accepted;
+        });
+        t.Check(eosFrames > 1 && eosFramesFit && eosChunk?.SequenceEqual(snapshotChunk) == true,
+            "EOS-sized UDP packets reassemble a full workshop snapshot chunk");
         var bounds = new PacketStream();
         t.Check(bounds.Enqueue(new byte[PacketStream.BulkLimit], true) && !bounds.Enqueue(new byte[1], true) && bounds.Failure == null,
             "bulk production stops at 2 MiB without failing the connection");

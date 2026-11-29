@@ -7,35 +7,51 @@ using Object = UnityEngine.Object;
 namespace PCBS2Coop;
 
 /// <summary>Local pause-menu controls. Does not change pause or session/world state.</summary>
-internal sealed class SteamInviteMenu
+internal sealed class CoopInviteMenu
 {
     private readonly CoopController _coop;
     private GameObject _root, _friendsRoot;
     private Button _invite, _fallback;
     private TMP_Text _feedback;
+    private TMP_Text _inviteText;
     private Transform _rows;
     private TMP_Text _style;
     private Button _source;
+    private GameController _controller;
     private CanvasGroup _sourceGroup, _group;
     private float _retryAt;
+    private float _copiedUntil;
+    private bool _epic;
     private readonly Dictionary<ulong, Button> _inviteButtons = new();
     private ISteamService Steam => SteamBootstrap.Service;
 
-    public SteamInviteMenu(CoopController coop) => _coop = coop;
+    public CoopInviteMenu(CoopController coop) => _coop = coop;
 
     public void Update(bool workshop)
     {
-        var show = workshop && _coop.IsSteamHost && _coop.WorldReady;
+        var epic = _coop.IsEpicHost;
+        var show = workshop && (epic || _coop.IsSteamHost) && _coop.WorldReady;
         if (!show) { DestroyUi(); return; }
+        if (_root != null && _epic != epic) DestroyUi();
         if (_root == null && Time.realtimeSinceStartup >= _retryAt)
-        { _retryAt = Time.realtimeSinceStartup + 1; TryBuild(); }
+        { _retryAt = Time.realtimeSinceStartup + 1; TryBuild(epic); }
         if (_root == null) return;
-        var controller = Object.FindObjectOfType<GameController>();
-        var paused = controller != null && controller.GetPaused() && _source != null && _source.gameObject.activeInHierarchy;
+        var paused = _controller != null && _controller.GetPaused() && _source != null && _source.gameObject.activeInHierarchy;
         _root.SetActive(paused);
         if (!paused) { if (_friendsRoot != null) _friendsRoot.SetActive(false); return; }
         _group.alpha = _sourceGroup != null ? _sourceGroup.alpha : 1;
         _group.blocksRaycasts = _group.interactable = _sourceGroup == null || (_sourceGroup.interactable && _sourceGroup.blocksRaycasts);
+        if (_epic)
+        {
+            _invite.interactable = EosBootstrap.Service?.JoinCode != null;
+            if (_fallback != null) _fallback.interactable = _invite.interactable && !_coop.Session.HasPeer;
+            if (_copiedUntil != 0 && Time.realtimeSinceStartup >= _copiedUntil)
+            {
+                _inviteText.text = "Copy Invite Code";
+                _copiedUntil = 0;
+            }
+            return;
+        }
         _invite.interactable = _fallback.interactable = Steam?.CanInvite == true;
         if (_friendsRoot != null && _friendsRoot.activeSelf)
             foreach (var button in _inviteButtons.Values) button.interactable = Steam?.CanInvite == true && button.name != "Sent" && button.name != "Offline";
@@ -45,12 +61,15 @@ internal sealed class SteamInviteMenu
     {
         if (_root != null) Object.Destroy(_root);
         if (_friendsRoot != null) Object.Destroy(_friendsRoot);
-        _root = _friendsRoot = null; _source = null; _sourceGroup = null; _style = null;
+        _root = _friendsRoot = null; _source = _fallback = null; _sourceGroup = null; _style = null; _controller = null;
+        _copiedUntil = 0;
         _inviteButtons.Clear();
     }
 
-    private void TryBuild()
+    private void TryBuild(bool epic)
     {
+        _controller = Object.FindObjectOfType<GameController>();
+        if (_controller == null) return;
         foreach (var menu in Object.FindObjectsOfType<InGameMenu>(true))
         {
             if (menu.newButtons == null) continue;
@@ -63,8 +82,17 @@ internal sealed class SteamInviteMenu
                 _sourceGroup = candidate.GetComponent<CanvasGroup>();
                 // A nested canvas inherits the game's large reference scale. Use an independent canvas,
                 // and follow the actual native Resume control's active/fade state above.
-                _root = CanvasRoot("CoopSteamPause", CoopRunner.Instance.transform, 5100);
+                _epic = epic;
+                _root = CanvasRoot(epic ? "CoopEpicPause" : "CoopSteamPause", CoopRunner.Instance.transform, 5100);
                 _group = _root.AddComponent<CanvasGroup>();
+                if (epic)
+                {
+                    _invite = Button("Copy Invite Code", _root.transform, new Vector2(0, -390), new Vector2(440, 72), CopyEpicCode);
+                    _inviteText = _invite.GetComponentInChildren<TMP_Text>();
+                    if (EosBootstrap.FriendsEnabled)
+                        _fallback = Button("Invite Epic Friends", _root.transform, new Vector2(480, -390), new Vector2(440, 72), OpenEpicFriends);
+                    return;
+                }
                 _invite = Button("Invite Friends", _root.transform, new Vector2(0, -390), new Vector2(440, 72), () =>
                 {
                     if (Steam?.OpenInviteOverlay() != true) OpenFriends();
@@ -74,6 +102,26 @@ internal sealed class SteamInviteMenu
                 return;
             }
         }
+    }
+
+    private void CopyEpicCode()
+    {
+        if (EosBootstrap.Service?.JoinCode is not { } code) return;
+        GUIUtility.systemCopyBuffer = code;
+        _inviteText.text = "Invite Code Copied";
+        _copiedUntil = Time.realtimeSinceStartup + 2;
+    }
+
+    private void OpenEpicFriends()
+    {
+        var label = _fallback.GetComponentInChildren<TMP_Text>();
+        label.text = "Opening Epic Friends…";
+        void Complete(string error)
+        {
+            if (label != null) label.text = error == null ? "Invite Epic Friends" : "Epic Friends Unavailable";
+            if (error != null) Plugin.Logger.LogWarning("[epic] " + error);
+        }
+        if (!_coop.OpenEpicFriends(Complete, out var problem)) Complete(problem);
     }
 
     private static GameObject CanvasRoot(string name, Transform parent, int order)

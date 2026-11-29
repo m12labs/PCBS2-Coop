@@ -6,7 +6,7 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 [![GitHub open issues](https://img.shields.io/github/issues/m12labs/PCBS2-Coop)](https://github.com/m12labs/PCBS2-Coop/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/m12labs/PCBS2-Coop)](https://github.com/m12labs/PCBS2-Coop/commits)
 
-> **No public release yet.** There is no ready-to-install download. To try the development build, [build from source](#installation) using your own copy of the game.
+> **Early playtest.** Follow the instructions included in the playtest ZIP or [build from source](#installation) using your own copy of the game.
 
 **PCBS2 must be owned and launched through Epic Games Launcher.** The game is not sold on Steam. The mod's optional Steam integration makes joining and inviting friends easier; you still launch the game through Epic.
 
@@ -15,12 +15,12 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 | Fact | Status |
 | --- | --- |
 | Players | **2 for now** (one host and one guest); goal: **up to 4 players** |
-| Joining | **LAN/direct IP** or optional **Steam invites** |
-| Epic Games invites | **Coming soon™** (planned) |
+| Joining | **Epic join codes** or **Direct IP** |
+| Epic Games invites | Optional overlay integration, pending in-game verification |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **[963 passed](docs/audit/phase-18.md#096099-guest-menu-return-and-visible-rejoin-18b)** for version 0.99 |
-| Development version | **[0.99](Directory.Build.props)** |
-| Reference game | **1.17.02 · Windows x64** |
+| Automated checks | **964 passed** for version 0.103 |
+| Development version | **[0.103](Directory.Build.props)** |
+| Platform | **Epic Games Launcher · Windows x64** |
 
 Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we’d welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
 
@@ -42,7 +42,7 @@ Free Build highlights below; see the **[full sync tracker](docs/sync-progress.md
 
 Building from source requires Windows x64, your own copy of PCBS2 installed through **Epic Games Launcher**, PowerShell and the **.NET SDK 10**. The plugin uses BepInEx 6 IL2CPP and targets .NET 6 for the loader's runtime.
 
-The reference setup is **Unity 6000.2.6f2**, game **v1.17.02** (shown on the main menu), and **BepInEx 6 IL2CPP win-x64** pinned to `6.0.0-be.791+b782da4`. Other game builds need compatibility testing.
+The reference setup uses **Unity 6000.2.6f2** and **BepInEx 6 IL2CPP win-x64** pinned to `6.0.0-be.791+b782da4`. Both players must be on the same game build.
 
 <details>
 <summary>Build and install from source</summary>
@@ -93,7 +93,7 @@ To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or
 Launch PCBS2 through Epic Games Launcher, then open `<GameDir>\BepInEx\LogOutput.log` and look for:
 
 ```text
-[Info   :PCBS2 Coop] PCBS2 Coop 0.99 loaded.
+[Info   :PCBS2 Coop] PCBS2 Coop 0.103 loaded.
 ```
 
 The main menu also gains a **Co-op** entry above Options, and a GitHub icon with the mod version in the bottom row.
@@ -104,16 +104,22 @@ Both players launch their own copy through **Epic Games Launcher** and need the 
 
 - **Host Free Build:** **New Game** names and starts a world, **Continue** opens the most recently saved one, and **Load Game** lists them all. Each world has its own autosave, shown as "(auto)".
 - **Host Career:** the same New Game, Continue and Load Game choices for the Career mode under development.
-- **Join a Friend:** enter the host's IPv4 address (`ipconfig` on the host's PC) and port (default `7777`) → **Connect**.
-- **Co-op Options:** choose how you host, **Steam** or **LAN**, and the LAN port.
+- **Join a Friend:** paste the host's invite code and choose **Join by Code**. For direct IP, choose **Join by IP**, enter the host's IPv4 address and port (default `7777`), then click **Connect**.
+- **Co-op Options:** choose **Epic** or **Direct IP**. Set the host port, autosave interval, and whether to show player models or just name tags.
 
-**Steam invites (optional).** Keep Steam running alongside the game on both PCs. The host picks Steam in Co-op Options, hosts a world, then Esc → **Invite Friends**. The guest accepts the invite with PCBS2 open on its main menu. Use the in-game friends list if the overlay doesn't open.
+**Epic join codes.** Host through Epic, open the pause menu after the workshop loads, and click **Copy Invite Code**. The guest opens **Co-op → Join a Friend** and pastes it. EOS tries a direct connection and can fall back to its relay. The code works while the host's lobby is open.
 
-LAN/direct-IP joining works without Steam. Dependency and App ID notes are in [third-party/Steamworks.md](third-party/Steamworks.md).
+Starting the game and creating an Epic lobby passed on the Epic install. A guest loading the world from a second PC over direct P2P and relay is a playtest target.
+
+**Building and configuring Epic support.** Extract the Epic Windows x64 C# SDK archive into `.local/eos-sdk` so `SDK/Source` and `SDK/Bin` are inside it. The build picks up the SDK automatically. Both PCs need the same EOS product, sandbox, and deployment. Put their settings in `BepInEx/config/PCBS2Coop.Eos.json` with keys `ProductId`, `SandboxId`, `DeploymentId`, `ClientId`, and `ClientSecret` from a desktop client policy.
+
+**Testing the Epic Friends overlay.** Link the client to an Epic Account Services application with basic profile, friends and presence permissions. Set `EnableEpicFriends` to `true` in the JSON and restart the game. Organization members can test before brand review. From **Join a Friend**, open **Epic Friends** to accept an invite. The host uses **Invite Epic Friends** in the pause menu.
+
+**Legacy Steam invites are available in source builds.** With the game closed, set `Method = LegacySteam` under `[Connection]` in `BepInEx/config/com.macery12.pcbs2coop.cfg` on both PCs. Keep Steam running alongside the Epic-launched game. After hosting, open the pause menu and click **Invite Friends**. The guest accepts the invite with PCBS2 open on its main menu. [Steam dependencies and App ID notes](third-party/Steamworks.md)
 
 The guest can join at any time while the host is in the workshop, and can leave and rejoin. For LAN, `127.0.0.1` only reaches the same PC; allow the game through Windows Firewall on your private network if prompted, or forward the UDP port for direct-IP play outside your LAN.
 
-**Saves.** Free Build worlds use `<GameDir>\Saves\Coop` and Career worlds use `<GameDir>\Saves\Coop\Career`. Each native save needs its matching `.coop` sidecar. The current build supports pairs written by 0.16 through 0.97 and by 0.99.
+**Saves.** Free Build worlds use `<GameDir>\Saves\Coop` and Career worlds use `<GameDir>\Saves\Coop\Career`. Each native save needs its matching `.coop` sidecar. This build reads pairs written by 0.16 through 0.97 and 0.99 through 0.103.
 
 The host saves on an interval (Co-op Options, default 5 minutes), on Exit and from the Save screen; the game's own autosaves are skipped in co-op. If a save is interrupted, Continue restores a readable backup or selects the newest readable save, with a notice. The guest uses a temporary folder and keeps the host's latest save in that mode's `Joined` subfolder. Guests can't save, load or reset the world. Solo saves stay separate.
 

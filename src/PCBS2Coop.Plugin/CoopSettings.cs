@@ -3,15 +3,18 @@ using PCBS2Coop.Network;
 
 namespace PCBS2Coop;
 
-/// <summary>Co-op menu choices remembered in the BepInEx config: the last IP and port joined, the LAN port to host on and
-/// the autosave interval.
+internal enum CoopConnectionMethod { Epic, DirectIp, LegacySteam }
+
+/// <summary>Co-op settings remembered in the BepInEx config.
 /// The self tests always use 127.0.0.1 and the default port and never change the owner's settings.</summary>
 internal static class CoopSettings
 {
+    private static ConfigEntry<string> _method;
     private static ConfigEntry<string> _lastIp;
     private static ConfigEntry<int> _port;
     private static ConfigEntry<int> _joinPort;
     private static ConfigEntry<int> _autosave;
+    private static ConfigEntry<bool> _nameTagsOnly;
 
     /// <summary>The autosave choices in Co-op Options, in minutes (0 = off). Default 5 (owner decision, October 30, 2026).</summary>
     public static readonly int[] AutosaveChoices = { 0, 2, 5, 10 };
@@ -21,11 +24,34 @@ internal static class CoopSettings
 
     public static void Init(ConfigFile config)
     {
+        _method = config.Bind("Connection", "Method", nameof(CoopConnectionMethod.Epic),
+            "Co-op connection method. Choose Epic or DirectIp in Co-op Options. Set LegacySteam and restart to use the old Steam integration.");
         _lastIp = config.Bind("Connection", "LastIp", "127.0.0.1", "The host IP address last used in Join a Friend.");
         _port = config.Bind("Connection", "Port", Protocol.DefaultPort, "LAN port this PC hosts on (1-65535).");
         _joinPort = config.Bind("Connection", "LastJoinPort", Protocol.DefaultPort, "The host port last used in Join a Friend.");
         _autosave = config.Bind("Saves", "AutosaveMinutes", DefaultAutosaveMinutes,
             "Minutes between co-op autosaves while hosting (Co-op Options: 0 = off, 2, 5 or 10). The game's own autosaves are off in co-op.");
+        _nameTagsOnly = config.Bind("Performance", "NameTagsOnly", false,
+            "Show only remote name tags. Change Player display in Co-op Options before joining or hosting.");
+    }
+
+    public static CoopConnectionMethod Method
+    {
+        get => AutoTest.IsEnabled ? CoopConnectionMethod.DirectIp
+            : SteamProbe.Enabled ? CoopConnectionMethod.LegacySteam
+            : _method?.Value switch
+            {
+                "LAN" or nameof(CoopConnectionMethod.DirectIp) => CoopConnectionMethod.DirectIp,
+                nameof(CoopConnectionMethod.LegacySteam) => CoopConnectionMethod.LegacySteam,
+                _ => CoopConnectionMethod.Epic,
+            };
+        set { if (_method != null && !Fixed) _method.Value = value.ToString(); }
+    }
+
+    public static bool NameTagsOnly
+    {
+        get => _nameTagsOnly.Value;
+        set { if (!Fixed) _nameTagsOnly.Value = value; }
     }
 
     public static string LastIp

@@ -32,7 +32,7 @@ public sealed class CoopRunner : MonoBehaviour
     private Probe _probe;
     private Phase3Probe _phase3Probe;
     private Phase6Probe _phase6Probe;
-    private SteamInviteMenu _steamMenu;
+    private CoopInviteMenu _inviteMenu;
     private SteamProbe _steamProbe;
 
     private void Awake()
@@ -67,12 +67,13 @@ public sealed class CoopRunner : MonoBehaviour
 
         if (scene == MenuScene && (Menu == null || !Menu.IsAlive)) Menu = CoopMenu.TryBuild(Coop);
         SteamBootstrap.Service?.Poll();
+        EosBootstrap.Service?.Poll();
         Menu?.Update();
 
         var workshop = IsWorkshop(scene);
         Coop.Update(workshop);
-        _steamMenu ??= new SteamInviteMenu(Coop);
-        _steamMenu.Update(workshop);
+        _inviteMenu ??= new CoopInviteMenu(Coop);
+        _inviteMenu.Update(workshop);
         UpdateStatus(workshop);
         Chat.Update(workshop);
         _autoTest?.Update(this);
@@ -85,7 +86,11 @@ public sealed class CoopRunner : MonoBehaviour
     private void OnApplicationQuit()
     {
         try { Coop?.OnQuit(); }
-        finally { SteamBootstrap.Service?.Dispose(); }
+        finally
+        {
+            EosBootstrap.Service?.Dispose();
+            SteamBootstrap.Service?.Dispose();
+        }
     }
 
     /// <summary>One line at the top-left of the workshop showing the session state.</summary>

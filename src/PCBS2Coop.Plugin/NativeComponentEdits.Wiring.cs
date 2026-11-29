@@ -107,8 +107,8 @@ internal sealed partial class NativeComponentEdits
     }
 
     private readonly List<WireRun> _wireRuns = new();
-    /// <summary>Power restores already tried (PC, wanted state), so a press that fails here isn't repeated each frame.</summary>
-    private readonly HashSet<(NetObjectId, bool)> _powerTried = new();
+    /// <summary>PCs we already tried to turn on during load, so a failed restore isn't repeated.</summary>
+    private readonly HashSet<NetObjectId> _powerTried = new();
     private float _worldSeen = -1;
     private const float QuietSeconds = 1f, ConnectTimeout = 600f, StepTimeout = 10f, PowerDelaySeconds = 8f, RestoreDelaySeconds = 4f, RestoreWindowSeconds = 90f;
 
@@ -507,23 +507,18 @@ internal sealed partial class NativeComponentEdits
         if (Busy || NativeEditReplay.Active || CoopController.Instance?.Replays.Busy == true) return;
         foreach (var pc in _coop.Objects.Model.Pcs)
         {
-            if (pc.Location.Place != PcPlace.Bench || !_coop.Objects.Projections.TryGet(pc.Id, out var mesh) || mesh == null) continue;
+            // Bench and cable lookups search the native scene. Only a PC awaiting power needs them.
+            if (!pc.Powered || pc.Location.Place != PcPlace.Bench || _powerTried.Contains(pc.Id)) continue;
+            if (!_coop.Objects.Projections.TryGet(pc.Id, out var mesh) || mesh == null || Running(mesh)) continue;
             var bench = _coop.Objects.FindBench(pc.Id);
             if (bench == null || bench.m_caseLoadingToSlot || CablesBusy(mesh)) continue;
-            var running = Running(mesh);
-            if (running == pc.Powered || !pc.Powered) continue;
-            if (!_powerTried.Add((pc.Id, pc.Powered))) continue;
-            Plugin.Logger.LogInfo($"[cables] PC {pc.Id} is {(running ? "on" : "off")} here; the shared world has it {(pc.Powered ? "on" : "off")}: turning it {(pc.Powered ? "on" : "off")}.");
+            _powerTried.Add(pc.Id);
+            Plugin.Logger.LogInfo($"[cables] PC {pc.Id} is off here and was saved powered: turning it on.");
             var previousRestore = _restoringPowerCase;
             try
             {
                 _restoringPowerCase = mesh.Pointer;
-                NativeProjection.Run(() =>
-                {
-                    var mb = mesh.GetMotherboard();
-                    if (mb == null) return;
-                    if (pc.Powered) mb.TurnOn(); else mb.TurnOff(false);
-                });
+                NativeProjection.Run(() => mesh.GetMotherboard()?.TurnOn());
             }
             catch (Exception e) { Plugin.Logger.LogWarning($"[cables] PC {pc.Id}: power change failed here: {e.Message}"); }
             finally { _restoringPowerCase = previousRestore; }

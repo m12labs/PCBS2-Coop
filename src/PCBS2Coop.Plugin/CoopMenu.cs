@@ -143,9 +143,9 @@ internal sealed class CoopMenu
         ContinueButton = SubButton(host.transform, "ContinueFreebuild", "Continue", () => Dialog.StartHost(HostStart.Continue));
         LoadButton = SubButton(host.transform, "LoadGame", "Load Game", () => Dialog.Open(CoopDialog.Mode.Load, hostRect, CoopGameMode.FreeBuild));
         NewGameButton = SubButton(host.transform, "NewGame", "New Game", () => Dialog.Open(CoopDialog.Mode.NewWorld, hostRect, CoopGameMode.FreeBuild));
-        JoinButton = Panel(settings, _coopList, "CoopJoin", "Join a Friend", "Accept a Steam invite, or join by IP",
-            () => Dialog.Open(CoopDialog.Mode.Join, JoinButton.GetComponent<RectTransform>()));
-        OptionsButton = Panel(settings, _coopList, "CoopOptions", "Co-op Options", "Steam or LAN, and the LAN port",
+        JoinButton = Panel(settings, _coopList, "CoopJoin", "Join a Friend", null,
+            () => Dialog.OpenJoin(JoinButton.GetComponent<RectTransform>()));
+        OptionsButton = Panel(settings, _coopList, "CoopOptions", "Co-op Options", "Connection, autosave, and player display",
             () => Dialog.Open(CoopDialog.Mode.Options, OptionsButton.GetComponent<RectTransform>()));
         BackButton = Panel(quit, _coopList, "CoopBack", null, null, ShowMain);
         Ui.SetText(Ui.Child(BackButton.transform, "QuitButton/HeaderText"), "Back");
@@ -157,6 +157,8 @@ internal sealed class CoopMenu
         (_youTubeGroup, _gitHubGroup, _gitHubRect, _version) = AddGitHub(extras);
         Dialog = CoopDialog.Build(menu.transform, settings, freeBuild.Find("NewGame"), coop, _coopList, hostRect);
         Dialog.WorldsChanged = RefreshWorlds;
+        Dialog.ConnectionChanged = RefreshJoin;
+        RefreshJoin();
 
         SetGroup(_coopGroup, 0, false);
         _coopList.gameObject.SetActive(false);
@@ -173,6 +175,13 @@ internal sealed class CoopMenu
 
     // ---------------- showing the lists ----------------
 
+    private void RefreshJoin() => Ui.SetText(JoinButton.transform.Find("Subtext") ?? Ui.Child(JoinButton.transform, "Text"), CoopSettings.Method switch
+    {
+        CoopConnectionMethod.Epic => EosBootstrap.FriendsEnabled ? "Epic friends, join codes, or Direct IP" : "Use an Epic join code or connect by IP",
+        CoopConnectionMethod.LegacySteam => "Accept a Steam invite or join by IP",
+        _ => "Connect to a host by IP address",
+    });
+
     public void ShowCoop(bool instant = false) => Go(true, instant);
     public void ShowMain() => Go(false, false);
 
@@ -181,6 +190,7 @@ internal sealed class CoopMenu
 
     /// <summary>A Steam invite was accepted: show the co-op list with the joining popup.</summary>
     public void ShowSteamJoining() { Go(true, true); Dialog.OpenSteamJoining(); }
+    public void ShowEpicJoining() { Go(true, true); Dialog.OpenEpicJoining(); }
 
     /// <summary>Open the New Game popup (probes).</summary>
     public void OpenNewWorld() { Go(true, true); Dialog.Open(CoopDialog.Mode.NewWorld); }

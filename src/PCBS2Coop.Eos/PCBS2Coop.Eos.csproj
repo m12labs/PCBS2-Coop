@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>annotations</Nullable>
+    <DefineConstants>$(DefineConstants);EOS_PLATFORM_WINDOWS_64</DefineConstants>
+    <EosSdkAvailable Condition="Exists('$(EosSdkDir)\Source\Generated\Bindings.cs')">true</EosSdkAvailable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PCBS2Coop.Network\PCBS2Coop.Network.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(EosSdkAvailable)' == 'true'">
+    <Compile Include="$(EosSdkDir)\Source\**\*.cs" LinkBase="EpicSDK" />
+    <None Include="$(EosSdkDir)\Bin\EOSSDK-Win64-Shipping.dll" Link="EOSSDK-Win64-Shipping.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(EosSdkAvailable)' != 'true'">
+    <Compile Remove="EosService.cs;EosTransport.cs" />
+  </ItemGroup>
+  <Target Name="CheckEosSdk" BeforeTargets="PrepareForBuild" Condition="'$(EosSdkAvailable)' == 'true'">
+    <Error Condition="!Exists('$(EosSdkDir)\Bin\EOSSDK-Win64-Shipping.dll')" Text="The Epic EOS C# SDK needs its Windows x64 runtime under SDK/Bin." />
+  </Target>
+</Project>

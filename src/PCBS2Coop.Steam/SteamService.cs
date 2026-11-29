@@ -11,6 +11,7 @@ namespace PCBS2Coop.Steam;
 public sealed class SteamService : ISteamService
 {
     public const string Discriminator = "com.macery12.pcbs2coop";
+    private const int IdlePollIntervalMs = 50;
     private readonly Action<string> _log;
     private readonly string? _oldAppId, _oldGameId;
     private readonly List<Attempt> _attempts = new();
@@ -30,6 +31,7 @@ public sealed class SteamService : ISteamService
     private bool? _publishedReady, _publishedAdmission;
     private string? _failure, _pendingFailure;
     private long _nextCheck;
+    private long _nextIdlePoll;
     private Lobby? _lobby;
     private SteamId _originalHost;
     private string _session = "";
@@ -115,6 +117,10 @@ public sealed class SteamService : ISteamService
     public void Poll()
     {
         if (_disposed || !_ownsRuntime) return;
+        var now = Environment.TickCount64;
+        // Keep checking for invites when idle. Active lobby attempts and live lobbies still poll every frame.
+        if (_attempts.Count == 0 && !_lobby.HasValue && now < _nextIdlePoll) return;
+        _nextIdlePoll = now + IdlePollIntervalMs;
         SteamClient.RunCallbacks();
         foreach (var attempt in _attempts.ToArray())
         {

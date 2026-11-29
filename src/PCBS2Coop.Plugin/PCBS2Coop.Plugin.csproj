@@ -10,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\PCBS2Coop.Network\PCBS2Coop.Network.csproj" />
     <ProjectReference Include="..\PCBS2Coop.Steam\PCBS2Coop.Steam.csproj" ReferenceOutputAssembly="false" Private="false" />
+    <ProjectReference Include="..\PCBS2Coop.Eos\PCBS2Coop.Eos.csproj" ReferenceOutputAssembly="false" Private="false"
+                      Condition="Exists('$(EosSdkDir)\Source\Generated\Bindings.cs')" />
     <Reference Include="BepInEx.Core"><HintPath>$(GameDir)\BepInEx\core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Il2CppInterop.Runtime"><HintPath>$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
@@ -21,6 +23,7 @@
     <!-- Remote player character, built by unity/PCBS2CoopModels (docs/playermodel.md). Loaded from next to PCBS2Coop.dll. -->
     <None Include="Assets\pcbs2coop-player.bundle" Link="pcbs2coop-player.bundle" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Assets\pcbs2coop-player.bundle')" />
     <None Include="..\..\third-party\Mannequiny.NOTICE.md" Link="Mannequiny.NOTICE.md" CopyToOutputDirectory="PreserveNewest" Condition="Exists('Assets\pcbs2coop-player.bundle')" />
+    <EmbeddedResource Include="$(EosClientConfigFile)" LogicalName="PCBS2Coop.EosClientConfig.json" Condition="'$(EosClientConfigFile)' != ''" />
   </ItemGroup>
   <Target Name="CheckGameBindings" BeforeTargets="ResolveReferences">
     <Error Condition="'$(GameDir)' == ''" Text="Set the game folder: copy Directory.Build.local.props.example to Directory.Build.local.props and fill in GameDir, or set the PCBS2_GAME_DIR environment variable, or build with -p:GameDir=..." />
@@ -34,7 +37,13 @@
     </ItemGroup>
     <Copy SourceFiles="@(SteamFiles)" DestinationFolder="$(OutDir)steam" />
   </Target>
-  <Target Name="DeployToGame" AfterTargets="Build" DependsOnTargets="StageSteam" Condition="'$(DeployToGame)' != 'false'">
+  <Target Name="StageEos" AfterTargets="Build" Condition="Exists('$(EosSdkDir)\Source\Generated\Bindings.cs')">
+    <ItemGroup>
+      <EosFiles Include="..\PCBS2Coop.Eos\bin\$(Configuration)\net6.0\PCBS2Coop.Eos.dll;$(EosSdkDir)\Bin\EOSSDK-Win64-Shipping.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(EosFiles)" DestinationFolder="$(OutDir)eos" />
+  </Target>
+  <Target Name="DeployToGame" AfterTargets="Build" DependsOnTargets="StageSteam;StageEos" Condition="'$(DeployToGame)' != 'false'">
     <PropertyGroup><PluginDir>$(GameDir)\BepInEx\plugins\PCBS2Coop</PluginDir></PropertyGroup>
     <ItemGroup>
       <DeployFiles Include="$(OutDir)PCBS2Coop.dll;$(OutDir)PCBS2Coop.Network.dll;$(OutDir)LiteNetLib.dll" />
@@ -43,6 +52,7 @@
     <MakeDir Directories="$(PluginDir)" />
     <Copy SourceFiles="@(DeployFiles)" DestinationFolder="$(PluginDir)" Retries="0" ContinueOnError="WarnAndContinue" />
     <Copy SourceFiles="@(SteamFiles)" DestinationFolder="$(PluginDir)\steam" Retries="0" ContinueOnError="WarnAndContinue" />
+    <Copy SourceFiles="@(EosFiles)" DestinationFolder="$(PluginDir)\eos" Retries="0" ContinueOnError="WarnAndContinue" Condition="'@(EosFiles)' != ''" />
     <Message Importance="high" Text="Deployed to $(PluginDir)" />
   </Target>
 </Project>

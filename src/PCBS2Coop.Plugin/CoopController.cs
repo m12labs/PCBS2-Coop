@@ -118,7 +118,10 @@ internal sealed partial class CoopController
         HookChatAndSync();
         if (SteamBootstrap.Service != null)
         {
-            SteamBootstrap.Service.InviteRequested += OnSteamInvite;
+            SteamBootstrap.Service.InviteRequested += (ulong lobby) =>
+            {
+                if (CoopSettings.Method == CoopConnectionMethod.LegacySteam) OnSteamInvite(lobby);
+            };
             SteamBootstrap.Service.Failed += OnSteamFailure;
         }
     }
@@ -341,7 +344,89 @@ internal sealed partial class CoopController
     }
 
     public bool SteamStarting => SteamBootstrap.Service?.Busy == true;
+    public bool EpicStarting => EosBootstrap.Service?.Busy == true;
     public bool IsSteamHost => Session.Role == Role.Host && Session.TransportName == "Steam";
+    public bool IsEpicHost => Session.Role == Role.Host && Session.TransportName == "Epic";
+
+    private IEosService _observedEos;
+
+    public bool HostEpic(HostStart start, out string error) => StartEpic(start, null, out error);
+    public bool JoinEpic(string code, out string error) => StartEpic(null, code.Trim(), out error);
+
+    private bool StartEpic(HostStart start, string code, out string error)
+    {
+        Stop(null, "Preparing an Epic co-op session.");
+        LastFailure = null;
+        if (!GamePatches.Ready || !IdleMainMenu)
+        { error = "The main menu or co-op hooks are not ready."; return false; }
+        if (start is { } world && !ResolveStart(world, out _, out _, out error)) return false;
+        if (!PrepareEpic(out error)) return false;
+        var eos = EosBootstrap.Service;
+        void OnConnected(ISessionTransport transport, string failure)
+        {
+            if (failure != null) { LastFailure = failure; return; }
+            try
+            {
+                if (!IdleMainMenu)
+                { eos.Cancel(); LastFailure = "Return to the main menu before connecting."; return; }
+                if (start is { } chosen)
+                {
+                    if (!HostWorld(0, chosen, transport, out var why)) { LastFailure = why; eos.Cancel(); }
+                }
+                else
+                {
+                    if (!Session.Join(transport, GameInfo.Build(), out var why)) { LastFailure = why; eos.Cancel(); return; }
+                    _lastJoin = new JoinTarget(null, 0, 0, code);
+                    BeginBackgroundRun();
+                }
+            }
+            catch (Exception e)
+            {
+                LastFailure = "Could not start the Epic session: " + e.Message;
+                Stop(null, LastFailure);
+                CoopSaves.Restore(LastFailure);
+            }
+        }
+        if (start != null) eos.BeginHost(OnConnected);
+        else eos.BeginJoin(code, OnConnected);
+        error = LastFailure;
+        return error == null;
+    }
+
+    private bool PrepareEpic(out string error)
+    {
+        if (!EosBootstrap.TryStart(out error)) return false;
+        var eos = EosBootstrap.Service;
+        if (_observedEos == eos) return true;
+        _observedEos = eos;
+        eos.Failed += (string reason) =>
+        {
+            if (Session.IsRunning && Session.TransportName == "Epic") LeaveToMenu(reason, failAdmission: false);
+            else LastFailure = reason;
+        };
+        eos.InviteAccepted += OnEpicInvite;
+        return true;
+    }
+
+    private void OnEpicInvite(string code)
+    {
+        var menu = CoopRunner.Instance?.Menu;
+        if (!IdleMainMenu || EpicStarting) return;
+        if (JoinEpic(code, out var error)) menu?.ShowEpicJoining();
+        else if (menu != null) menu.ShowMessage(error);
+        else _menuMessage = error;
+    }
+
+    public bool OpenEpicFriends(Action<string> completed, out string error)
+    {
+        if (!EosBootstrap.FriendsEnabled)
+        { error = "Epic friends are unavailable. Use an invite code."; return false; }
+        if (!IsEpicHost && !IdleMainMenu)
+        { error = "Open Epic friends from the main menu or your hosted world."; return false; }
+        if (!PrepareEpic(out error)) return false;
+        EosBootstrap.Service.ShowFriends(completed);
+        return true;
+    }
 
     public bool HostSteam(HostStart start, out string error)
     {
@@ -409,10 +494,12 @@ internal sealed partial class CoopController
         if (Session.IsRunning) Plugin.Logger.LogInfo($"Stopping session: {why}");
         Session.Stop(toPeer);
         SteamBootstrap.Service?.Cancel();
+        EosBootstrap.Service?.Cancel();
         Objects.Reset();
         Activity?.Reset(); _nativeActivity = null; Lifecycle = null; Transfers = null; Workstations = null; Career = null; Commerce = null; Packages = null; Jobs = null; Day = null; Onboarding = null; NativeAchievements.Reset(); _notice = null; ResetAutosave(); ResetDayEnd(); ResetRenovation();
         DestroyView();
         _pointers.Reset(); _localCursor = default;
+        _readiness.Reset();
         _lastRemoteAt = -1;
         _hostWorldStarted = false;
         _pendingFile = null;
@@ -453,7 +540,7 @@ internal sealed partial class CoopController
     {
         Session.Poll();
         Objects.CleanupCompletedLoads();
-        _readiness.Update(inWorkshop);
+        if (Session.IsRunning) _readiness.Update(inWorkshop);
         if (inWorkshop && Session.World is { Admitted: true } && Objects.Initialized) Objects.Assembly.Update();
         UpdateOutOfSync();
 
@@ -464,12 +551,13 @@ internal sealed partial class CoopController
         if (Session.Role == Role.Host) UpdateHost();
         else if (Session.Role == Role.Client) UpdateGuest(inWorkshop);
         SteamBootstrap.Service?.SetHostReady(IsSteamHost && _hostWorldStarted && WorldReady && Session.World is { Admitted: true });
+        EosBootstrap.Service?.SetHostReady(IsEpicHost && _hostWorldStarted && WorldReady && Session.World is { Admitted: true });
 
         if (inWorkshop) { _nativeActivity?.Update(); Lifecycle?.Update(); Transfers?.Update(); Workstations?.Update(); Mechanisms?.Update(); Panels?.Update(); Edits?.Update(); Bios?.Update(); Software?.Update(); Desktop?.Update(); Repair?.Update(); Simulation?.Update(); ToolBenches?.Update(); Customization?.Update(); Workshop?.Update(); Career?.Update(); Commerce?.Update(); Packages?.Update(); Jobs?.Update(); Day?.Update(); Onboarding?.Update(); NativeAchievements.Update(); Replays.Update(); if (Session.Role == Role.Host) { UpdateAutosave(); UpdateDayEnd(); } }
         else if (Replays.Busy) Replays.Reset();
 
         UpdateRejoinPosition(inWorkshop);
-        _localCursor = inWorkshop && Session.World is { Admitted: true } ? NativeMonitorCursor.Observe(this) : default;
+        _localCursor = inWorkshop && Session.IsJoined && Session.World is { Admitted: true } ? NativeMonitorCursor.Observe(this) : default;
         UpdateRemoteView(inWorkshop);
         _pointers.Update(this, _localCursor, _remote.Cursor,
             _lastRemoteAt >= 0 && Time.realtimeSinceStartup - _lastRemoteAt < RemoteTimeout && _remote.InWorkshop);
@@ -966,12 +1054,15 @@ internal sealed partial class CoopController
         var fresh = _lastRemoteAt >= 0 && Time.realtimeSinceStartup - _lastRemoteAt < RemoteTimeout;
         if (inWorkshop && fresh && _remote.InWorkshop)
         {
-            _view ??= RemotePlayerView.Create(PeerLabel);
+            _view ??= RemotePlayerView.Create(PeerLabel, CoopSettings.NameTagsOnly);
             _view.SetTarget(_remote);
-            _view.SetCarrying(RemoteCarries);
             _view.SetActivity(RemoteActivity);
-            var other = world.Local == ActorSlot.Host ? ActorSlot.Guest : ActorSlot.Host;
-            _view.SetWorkPose(WorkPoseOf(other));
+            if (!_view.NameTagsOnly)
+            {
+                _view.SetCarrying(RemoteCarries);
+                var other = world.Local == ActorSlot.Host ? ActorSlot.Guest : ActorSlot.Host;
+                _view.SetWorkPose(WorkPoseOf(other));
+            }
             _view.Update();
         }
         else DestroyView();
@@ -1053,20 +1144,21 @@ internal sealed partial class CoopController
         get
         {
             var s = Session;
+            var ping = s.PingMs >= 0 ? $" ({s.PingMs} ms)" : "";
             if (s.Role == Role.Host)
             {
-                var head = s.TransportName == "Steam" ? "Co-op host · Steam" : $"Co-op host · LAN port {s.Port}";
+                var head = s.TransportName is "Steam" or "Epic" ? $"Co-op host · {s.TransportName}" : $"Co-op host · LAN port {s.Port}";
                 if (!_hostWorldStarted) return head + " · loading world";
                 if (!s.IsJoined) return head + " · waiting for Client";
                 return head + (s.GuestState switch
                 {
-                    GuestState.InWorld => $" · Client in world ({s.PingMs} ms)",
+                    GuestState.InWorld => " · Client in world" + ping,
                     GuestState.Loading => " · Client loading the world",
                     _ => s.SendingSnapshot ? " · sending world to Client" : " · Client connecting",
                 });
             }
             if (s.Role == Role.Client)
-                return s.GuestState == GuestState.InWorld ? $"Co-op client · in Host's world ({s.PingMs} ms)" : "Co-op client · loading Host's world";
+                return s.GuestState == GuestState.InWorld ? "Co-op client · in Host's world" + ping : "Co-op client · loading Host's world";
             return "";
         }
     }

@@ -15,13 +15,15 @@ namespace PCBS2Coop;
 /// </summary>
 internal sealed partial class CoopController
 {
-    /// <summary>Where the guest last joined: a LAN address and port, or a Steam lobby.</summary>
+    /// <summary>Where the guest last joined.</summary>
     private sealed class JoinTarget
     {
-        public JoinTarget(string address, int port, ulong lobby) { Address = address; Port = port; Lobby = lobby; }
+        public JoinTarget(string address, int port, ulong lobby, string epicCode = null)
+        { Address = address; Port = port; Lobby = lobby; EpicCode = epicCode; }
         public string Address { get; }
         public int Port { get; }
         public ulong Lobby { get; }
+        public string EpicCode { get; }
     }
 
     private JoinTarget _lastJoin;
@@ -42,8 +44,14 @@ internal sealed partial class CoopController
     public bool TakeRejoinOffer() { var r = _rejoinOffered; _rejoinOffered = false; return r; }
 
     /// <summary>The last join was through Steam (its popup is the Steam joining one).</summary>
-    public bool RejoinsSteam => _lastJoin?.Lobby != 0;
-    public string RejoinLabel => _lastJoin == null ? "" : _lastJoin.Lobby != 0 ? "the host's Steam lobby" : $"{_lastJoin.Address}:{_lastJoin.Port}";
+    public bool RejoinsSteam => _lastJoin is { Lobby: not 0 };
+    public string RejoinLabel => _lastJoin switch
+    {
+        { EpicCode: not null } => "the host's Epic lobby",
+        { Lobby: not 0 } => "the host's Steam lobby",
+        { } target => $"{target.Address}:{target.Port}",
+        _ => "",
+    };
 
     /// <summary>Join the same host again. Call on the main menu.</summary>
     public bool Rejoin(out string error)
@@ -52,6 +60,7 @@ internal sealed partial class CoopController
         if (_lastJoin is not { } target) { error = "There is no earlier session to rejoin."; return false; }
         Plugin.Logger.LogInfo($"[world] rejoining {RejoinLabel}.");
         if (target.Lobby != 0) { OnSteamInvite(target.Lobby); return true; }
+        if (target.EpicCode != null) return JoinEpic(target.EpicCode, out error);
         return Join(target.Address, target.Port, out error);
     }
 
