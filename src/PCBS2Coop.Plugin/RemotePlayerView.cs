@@ -84,7 +84,7 @@ internal sealed class RemotePlayerView
     public string PoseLook => _carrying ? "Carry" : _workPose.ToString();
     public void SetWorkPose(RemoteWorkPose pose) => _requestedWorkPose = pose;
 
-    /// <summary>Read-only renderer evidence for the opt-in acceptance probe.</summary>
+    /// <summary>Read-only renderer evidence for the diagnostics plugin's probes.</summary>
     internal object Diagnostic()
     {
         var camera = Camera.main ?? GameController.Get()?.GetActiveCamera();

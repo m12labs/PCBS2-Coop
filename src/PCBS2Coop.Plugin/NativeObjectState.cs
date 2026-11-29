@@ -55,7 +55,7 @@ internal sealed class NativeObjectState : IWorldState
     /// <summary>Why this game no longer shows every accepted PC (a load that never finished), or null. Shown as
     /// out of sync until the next world generation or admission (task 3h: the players' /sync).</summary>
     public string ProjectionFault { get; private set; }
-    /// <summary>Probe-only fault injection: the next remote bench load fails before the game starts it.</summary>
+    /// <summary>Fault injection for the diagnostics plugin's probes: the next remote bench load fails before the game starts it.</summary>
     internal bool FailNextRemoteLoad;
 
     public void Reset()

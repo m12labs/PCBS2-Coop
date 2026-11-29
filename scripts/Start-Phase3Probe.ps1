@@ -67,8 +67,11 @@ if (-not (Test-Path -LiteralPath (Join-Path $probeRecordDir 'owner-saves-before.
 }
 
 $probeBuilt = Join-Path $probeWorkspace 'src/PCBS2Coop.Plugin/bin/Release/net6.0'
+# The probes and the self test live in the diagnostics plugin, built into its own folder.
+$probeDiagnosticsBuilt = Join-Path $probeWorkspace 'src/PCBS2Coop.Diagnostics/bin/Release/net6.0'
 $probeInstalled = Join-Path $probeGame 'BepInEx/plugins/PCBS2Coop'
-$probeFiles = @('PCBS2Coop.dll', 'PCBS2Coop.Network.dll', 'LiteNetLib.dll')
+$probeFiles = @('PCBS2Coop.dll', 'PCBS2Coop.Network.dll', 'LiteNetLib.dll', 'PCBS2Coop.Diagnostics.dll')
+function Get-ProbeBuilt([string]$file) { if ($file -eq 'PCBS2Coop.Diagnostics.dll') { Join-Path $probeDiagnosticsBuilt $file } else { Join-Path $probeBuilt $file } }
 if ($Deploy) {
     $probeBackup = Join-Path $probeRecordDir 'plugin-before'
     if (Test-Path -LiteralPath $probeBackup) { throw 'A deployment backup already exists for this run. Use a fresh run ID.' }
@@ -77,10 +80,10 @@ if ($Deploy) {
         $probeOld = Join-Path $probeInstalled $probeFile
         if (Test-Path -LiteralPath $probeOld) { Copy-Item -LiteralPath $probeOld -Destination $probeBackup }
     }
-    foreach ($probeFile in $probeFiles) { Copy-Item -LiteralPath (Join-Path $probeBuilt $probeFile) -Destination (Join-Path $probeInstalled $probeFile) -Force }
+    foreach ($probeFile in $probeFiles) { Copy-Item -LiteralPath (Get-ProbeBuilt $probeFile) -Destination (Join-Path $probeInstalled $probeFile) -Force }
 }
 $probeDeployHashes = @(foreach ($probeFile in $probeFiles) {
-    $probeBuildHash = (Get-FileHash -LiteralPath (Join-Path $probeBuilt $probeFile) -Algorithm SHA256).Hash
+    $probeBuildHash = (Get-FileHash -LiteralPath (Get-ProbeBuilt $probeFile) -Algorithm SHA256).Hash
     $probeGameHash = (Get-FileHash -LiteralPath (Join-Path $probeInstalled $probeFile) -Algorithm SHA256).Hash
     if ($probeBuildHash -ne $probeGameHash) { throw "Deployed $probeFile differs from the build. Deploy before launching." }
     [pscustomobject]@{ file = $probeFile; hash = $probeGameHash }

@@ -76,6 +76,15 @@ internal sealed partial class Phase6Probe
             pointer = Input.mousePosition.ToString(), physicalHoldVerified = false });
     }
 
+    /// <summary>The probe's input holds for <see cref="DiagnosticsHooks.Input"/>: the Action hold (not during another
+    /// player's replay), the BIOS key hold and the delid Action hold (not during a replay).</summary>
+    internal static bool TestInput(InputButton button, string method, bool replaying, out bool value)
+    {
+        if (!replaying && ActionInput(button, method, out value)) return true;
+        value = true;
+        return method == nameof(InputButton.IsHeld) && (BiosKeyHeld(button) || (!replaying && DelidActionHeld(button)));
+    }
+
     internal static bool ActionInput(InputButton button, string method, out bool value)
     {
         value = false;

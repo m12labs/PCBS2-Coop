@@ -185,7 +185,7 @@ internal sealed partial class Phase6Probe
             harmony.PatchAll(typeof(ConsumeInputGuard));
             Hook(typeof(Bios), "ApplyRestart", nameof(BeforeApply), nameof(AfterApply));
             Hook(typeof(Bios), "ResetSettings", nameof(BeforeReset), nameof(AfterReset));
-            // Which native step of a replayed install fails when this player isn't at that bench (owner, Nov 1).
+            // PCBS2COOP_TRACE=1: log which native step of a replayed install fails when this player isn't at that bench.
             if (Environment.GetEnvironmentVariable("PCBS2COOP_TRACE") == "1")
             foreach (var (type, name) in new[]
             {

@@ -558,12 +558,10 @@ internal sealed class NativeEditReplay
         };
         private static bool Prefix(InputButton __instance, System.Reflection.MethodBase __originalMethod, ref bool __result)
         {
-            if (_step == null && Phase6Probe.ActionInput(__instance, __originalMethod.Name, out var action))
-            { __result = action; return false; }
-            // Phase 6: a boot this game follows into BIOS sees the BIOS key held (NativeDesktopInput.BootFollow).
-            if (__originalMethod.Name == nameof(InputButton.IsHeld) &&
-                (NativeDesktopInput.ForceHeld(__instance) || Phase6Probe.BiosKeyHeld(__instance) ||
-                    (_step == null && Phase6Probe.DelidActionHeld(__instance))))
+            if (DiagnosticsHooks.Input?.Invoke(__instance, __originalMethod.Name, _step != null, out var test) == true)
+            { __result = test; return false; }
+            // A boot this game follows into BIOS sees the BIOS key held (NativeDesktopInput.BootFollow).
+            if (__originalMethod.Name == nameof(InputButton.IsHeld) && NativeDesktopInput.ForceHeld(__instance))
             { __result = true; return false; }
             if (_step == null) return true;
             __result = false;

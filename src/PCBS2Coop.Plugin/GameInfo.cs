@@ -16,16 +16,16 @@ internal static class GameInfo
             "Random ID of this install, used to recognise you when you rejoin a co-op world. Generated automatically; don't copy it to another PC.");
     }
 
-    /// <summary>The persistent install ID. Self-test instances get a fresh one each launch so two local copies differ.</summary>
+    /// <summary>The persistent install ID. A test run gets a fresh one each launch so two local copies differ.</summary>
     public static PlayerId Player
     {
         get
         {
             if (_player != null) return _player.Value;
-            if (AutoTest.IsEnabled || SteamProbe.Enabled)
+            if (DiagnosticsHooks.TestRun)
             {
                 _player = PlayerId.New();
-                Plugin.Logger.LogInfo($"AUTOTEST: using a temporary player ID {_player}.");
+                Plugin.Logger.LogInfo($"Test run: using a temporary player ID {_player}.");
             }
             else if (_playerIdEntry != null && PlayerId.TryParse(_playerIdEntry.Value, out var saved)) _player = saved;
             else

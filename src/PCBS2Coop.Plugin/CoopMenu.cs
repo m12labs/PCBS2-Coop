@@ -52,7 +52,7 @@ internal sealed class CoopMenu
 
     /// <summary>The "Co-op" entry on the main list.</summary>
     public GameObject Entry { get; }
-    /// <summary>Host Free Build's Continue / Load Game / New Game (the self test and probes use these).</summary>
+    /// <summary>Host Free Build's Continue / Load Game / New Game (the diagnostics plugin's self test clicks these).</summary>
     public GameObject ContinueButton { get; }
     public GameObject LoadButton { get; }
     public GameObject NewGameButton { get; }
@@ -96,9 +96,9 @@ internal sealed class CoopMenu
         _menu = menu;
         _mainList = list;
         _extras = extras;
-        // Self tests switch to a disposable save folder only after the menu is up; leave the owner's co-op folder alone.
+        // A test run moves saves to a disposable folder only after the menu is up; leave the owner's co-op folder alone.
         string restoredNote = null;
-        if (!AutoTest.IsEnabled && !SteamProbe.Enabled)
+        if (!DiagnosticsHooks.TestRun)
         {
             var restored = new List<string>();
             foreach (var mode in new[] { CoopGameMode.FreeBuild, CoopGameMode.Career })
@@ -192,7 +192,7 @@ internal sealed class CoopMenu
     public void ShowSteamJoining() { Go(true, true); Dialog.OpenSteamJoining(); }
     public void ShowEpicJoining() { Go(true, true); Dialog.OpenEpicJoining(); }
 
-    /// <summary>Open the New Game popup (probes).</summary>
+    /// <summary>Open the New Game popup (used by the diagnostics plugin's probes).</summary>
     public void OpenNewWorld() { Go(true, true); Dialog.Open(CoopDialog.Mode.NewWorld); }
 
     private void Go(bool coop, bool instant)

@@ -325,11 +325,10 @@ internal sealed class NativeOnboarding : IOnboardingNative
     /// <summary>The /outlines chat command: report on the next frame.</summary>
     internal void ReportNow() => _report = ("", -1, 0f);
 
-    /// <summary>0.71 diagnostics: one second after following a step, name what this game still draws in the tutorial's
-    /// yellow (outlines and yellow-line markers), so a leftover is fixed from evidence. 0.73 (game run 6, November 12):
-    /// outline colours are named (the game's table: 0 orange, 1 green, 2 red, 3 yellow tip; off is -1), only shown
-    /// outlines count, yellow-looking materials are found by colour as well as by name, and /outlines also names what
-    /// lies under the middle of the screen.</summary>
+    /// <summary>One second after following a step (or on /outlines), log what this game still draws in the tutorial's
+    /// yellow: shown outlines with their colour (the game's table: 0 orange, 1 green, 2 red, 3 yellow tip; off is -1) and
+    /// yellow-line markers, found by colour as well as by name. /outlines also names what lies under the middle of the
+    /// screen.</summary>
     private void ReportLeftovers()
     {
         if (_report is not { } r || Time.realtimeSinceStartup < r.At) return;

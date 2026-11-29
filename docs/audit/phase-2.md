@@ -39,7 +39,7 @@ The plan's owner decision table is updated to match (Pause and travel row).
 
 ## Probe run P1 (October 25, 2026, one instance, disposable saves)
 
-`PCBS2COOP_AUTOTEST=host PCBS2COOP_PROBE=1`, [Probe.cs](../../src/PCBS2Coop.Plugin/Probe.cs). Saves redirected to `BepInEx/PCBS2Coop-diag/saves-host`; probe save in `…/probe-save`. Results are quoted in the table above. Probe save of an empty world: 69 810 bytes zipped (397 091 raw). The owner's Free Build autosave is 2 226 427 bytes zipped. Owner `Saves` files hashed before and after: unchanged.
+`PCBS2COOP_AUTOTEST=host PCBS2COOP_PROBE=1`, [Probe.cs](../../src/PCBS2Coop.Diagnostics/Probe.cs). Saves redirected to `BepInEx/PCBS2Coop-diag/saves-host`; probe save in `…/probe-save`. Results are quoted in the table above. Probe save of an empty world: 69 810 bytes zipped (397 091 raw). The owner's Free Build autosave is 2 226 427 bytes zipped. Owner `Saves` files hashed before and after: unchanged.
 
 ## Contracts introduced by this phase
 

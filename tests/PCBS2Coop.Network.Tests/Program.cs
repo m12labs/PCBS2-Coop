@@ -37,6 +37,7 @@ JobTests.Run(t);
 DayTests.Run(t);
 OnboardingTests.Run(t);
 CareerFaultTests.Run(t);
+RedactorTests.Run(t);
 AcceptanceTests.Run(t);
 LoopbackTests.Run(t);
 return t.Finish();

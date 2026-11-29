@@ -8,6 +8,8 @@ using Object = UnityEngine.Object;
 namespace PCBS2Coop;
 
 [BepInPlugin(Guid, Name, Network.ModVersion.Value)]
+// The optional diagnostics plugin loads first so a test run is set up before this mod reads its settings.
+[BepInDependency(DiagnosticsHooks.PluginGuid, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.macery12.pcbs2coop";

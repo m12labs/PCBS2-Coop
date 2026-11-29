@@ -6,7 +6,7 @@ namespace PCBS2Coop;
 internal enum CoopConnectionMethod { Epic, DirectIp, LegacySteam }
 
 /// <summary>Co-op settings remembered in the BepInEx config.
-/// The self tests always use 127.0.0.1 and the default port and never change the owner's settings.</summary>
+/// A test run (<see cref="DiagnosticsHooks.TestRun"/>) uses 127.0.0.1 and the default port and never changes the owner's settings.</summary>
 internal static class CoopSettings
 {
     private static ConfigEntry<string> _method;
@@ -20,7 +20,7 @@ internal static class CoopSettings
     public static readonly int[] AutosaveChoices = { 0, 2, 5, 10 };
     public const int DefaultAutosaveMinutes = 5;
 
-    private static bool Fixed => AutoTest.IsEnabled || SteamProbe.Enabled;
+    private static bool Fixed => DiagnosticsHooks.TestRun;
 
     public static void Init(ConfigFile config)
     {
@@ -37,9 +37,7 @@ internal static class CoopSettings
 
     public static CoopConnectionMethod Method
     {
-        get => AutoTest.IsEnabled ? CoopConnectionMethod.DirectIp
-            : SteamProbe.Enabled ? CoopConnectionMethod.LegacySteam
-            : _method?.Value switch
+        get => DiagnosticsHooks.Connection ?? _method?.Value switch
             {
                 "LAN" or nameof(CoopConnectionMethod.DirectIp) => CoopConnectionMethod.DirectIp,
                 nameof(CoopConnectionMethod.LegacySteam) => CoopConnectionMethod.LegacySteam,

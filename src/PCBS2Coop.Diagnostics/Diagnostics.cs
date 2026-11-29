@@ -8,16 +8,26 @@ using Object = UnityEngine.Object;
 namespace PCBS2Coop;
 
 /// <summary>
-/// Opt-in runtime evidence dumps for the phase audits (PCBS2COOP_DIAG=1, or the self test).
-/// Read-only: it inspects the scene and game singletons but changes nothing.
-/// Output: BepInEx/PCBS2Coop-diag/census-&lt;tag&gt;-&lt;scene&gt;.txt
+/// The census: a read-only dump of the scene and the game's save, load and bench state. It changes nothing.
+/// The self test writes one at each step and the F1 panel on request, to BepInEx/PCBS2Coop-diag/census-&lt;tag&gt;-&lt;scene&gt;.txt;
+/// every diagnostics zip holds one.
 /// </summary>
 internal static class Diagnostics
 {
-    public static bool Enabled => AutoTest.IsEnabled || Environment.GetEnvironmentVariable("PCBS2COOP_DIAG") == "1";
+    /// <summary>Folder for everything the diagnostics plugin writes.</summary>
     public static string Dir => Path.Combine(Paths.BepInExRootPath, "PCBS2Coop-diag");
 
-    public static void WriteCensus(string tag)
+    public static string WriteCensus(string tag)
+    {
+        var scene = SceneManager.GetActiveScene().name;
+        Directory.CreateDirectory(Dir);
+        var file = Path.Combine(Dir, $"census-{tag}-{scene}.txt");
+        File.WriteAllText(file, Census(tag));
+        Plugin.Logger.LogInfo($"Census written: {file}");
+        return file;
+    }
+
+    public static string Census(string tag)
     {
         var scene = SceneManager.GetActiveScene().name;
         var sb = new StringBuilder();
@@ -73,14 +83,10 @@ internal static class Diagnostics
             foreach (var root in SceneManager.GetActiveScene().GetRootGameObjects())
                 sb.AppendLine($"{root.name} active={root.activeSelf} children={root.transform.childCount}");
         });
-
-        Directory.CreateDirectory(Dir);
-        var file = Path.Combine(Dir, $"census-{tag}-{scene}.txt");
-        File.WriteAllText(file, sb.ToString());
-        Plugin.Logger.LogInfo($"Census written: {file}");
+        return sb.ToString();
     }
 
-    /// <summary>One line summarising the world pipeline, for comparing both peers' logs.</summary>
+    /// <summary>One line summarising the shared world, for comparing both players' logs.</summary>
     public static string WorldSummary(CoopController coop)
     {
         var w = coop.Session.World;

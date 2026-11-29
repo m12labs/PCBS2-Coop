@@ -18,7 +18,7 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 | Joining | **Epic join codes** or **Direct IP** |
 | Epic Games invites | Optional overlay integration, pending in-game verification |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **964 passed** for version 0.103 |
+| Automated checks | **983 passed** for version 0.103 |
 | Development version | **[0.103](Directory.Build.props)** |
 | Platform | **Epic Games Launcher · Windows x64** |
 
@@ -82,7 +82,7 @@ Launch the game once through Epic Games Launcher and quit so BepInEx generates `
 dotnet build PCBS2Coop.sln -c Release
 ```
 
-Close the game before building; Windows locks the plugin files while it runs. The build compiles against the interop assemblies BepInEx generates from your own game; decompiled dummy DLLs can't replace them.
+The build also deploys the optional diagnostics plugin, `PCBS2Coop.Diagnostics.dll` (see **Diagnostics for bug reports** below). Close the game before building; Windows locks the plugin files while it runs. The build compiles against the interop assemblies BepInEx generates from your own game; decompiled dummy DLLs can't replace them.
 
 To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or removes exactly the files the installer recorded.
 
@@ -127,6 +127,8 @@ The host saves on an interval (Co-op Options, default 5 minutes), on Exit and fr
 
 **Shared PCs.** The host checks PC changes, which then happen on both screens. You can work on separate PCs at the same time, and your teammate's activity shows under their name.
 
+**Diagnostics for bug reports.** Release downloads don't include `PCBS2Coop.Diagnostics.dll`; development builds install it. If you're asked for diagnostics, put that file in `<GameDir>\BepInEx\plugins\PCBS2Coop` next to the `PCBS2Coop.dll` from the same build. Press **F1** on the main menu or in the workshop to open a live panel (the game keeps running). **F2** saves a zip to `<GameDir>\BepInEx\PCBS2Coop-diag\reports` with the logs, the mod's settings, the session and world state and the current co-op save. **F4** opens that folder. IP addresses, Steam and Epic IDs, player IDs and your Windows user name are masked in the text files; save files go in unchanged. Nothing is uploaded. For a problem between two games, both players save a zip. Checked in game on the main menu (panel, census and zip); use in the workshop is not checked yet.
+
 **Chat and /sync.** Press **Enter** in the workshop to type, **Enter** again to send and **Esc** to cancel; the game ignores your keys while you type. If a game can't show a change, a red **OUT OF SYNC** marker appears in its top-right corner. Type `/sync` to fix it: the host saves the world and both games reload it, which takes a short loading screen. A guest's `/sync` asks the host first; the host answers with `/yes` or `/no`. A PC the guest is carrying goes to the storage cupboard during the reload. `/help` lists the commands.
 
 ## Development and testing
@@ -136,9 +138,9 @@ dotnet run --project tests/PCBS2Coop.Network.Tests -c Release   # network tests,
 dotnet build PCBS2Coop.sln -c Release                           # build and deploy the plugin
 ```
 
-An opt-in two-instance self test plays a full session on one PC (new world, late join, changes during the load, pause, saves, both players leaving, Continue and rejoin) using disposable save folders. Set `PCBS2COOP_AUTOTEST=host` for one game launch and `=join` for a second; see [AGENTS.md](AGENTS.md) for details. Phase 3 object checks use the opt-in probe scripts in `scripts/` (`Start-Phase3Probe.ps1`, `Stop-Phase3Probe.ps1`, `Test-Phase3Reload.ps1`); the commands and evidence are in the [phase 3 audit](docs/audit/phase-3.md).
+An opt-in two-instance self test plays a full session on one PC (new world, late join, changes during the load, pause, saves, both players leaving, Continue and rejoin) using disposable save folders. It and every probe live in the diagnostics plugin, which the build deploys; without that DLL the mod ignores these variables. Set `PCBS2COOP_AUTOTEST=host` for one game launch and `=join` for a second; see [AGENTS.md](AGENTS.md) for details. Phase 3 object checks use the opt-in probe scripts in `scripts/` (`Start-Phase3Probe.ps1`, `Stop-Phase3Probe.ps1`, `Test-Phase3Reload.ps1`); the commands and evidence are in the [phase 3 audit](docs/audit/phase-3.md).
 
-Source layout: `src/PCBS2Coop.Network` contains the Unity-free session, handshake, host-ordered world changes and snapshot transfer over LiteNetLib; `src/PCBS2Coop.Plugin` contains the BepInEx/Unity side; `tests/PCBS2Coop.Network.Tests` contains executable network scenarios. Keep Unity calls on Unity's main thread.
+Source layout: `src/PCBS2Coop.Network` contains the Unity-free session, handshake, host-ordered world changes and snapshot transfer over LiteNetLib; `src/PCBS2Coop.Plugin` contains the BepInEx/Unity side; `src/PCBS2Coop.Diagnostics` contains the optional diagnostics plugin (F1 panel, zip, self test and probes); `tests/PCBS2Coop.Network.Tests` contains executable network scenarios. Keep Unity calls on Unity's main thread.
 
 See the [roadmap](plan.md), [sync tracker](docs/sync-progress.md), [gameplay acceptance](docs/needs_testing.md), [player model plan](docs/playermodel.md), [audit reports](docs/audit/README.md) and [contributor notes](AGENTS.md). The [decompile workflow](il2cpp-decompile.md) describes how to produce the local research workspace from your installation.
 

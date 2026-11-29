@@ -1108,6 +1108,7 @@ internal sealed partial class CoopController
     public bool HasRemoteView => _view != null;
     public Vector3? RemoteViewPosition => _view?.Position;
 
+    /// <summary>Renderer evidence of the other player's view, for the diagnostics plugin's probes.</summary>
     internal object RemoteViewDiagnostic => _view?.Diagnostic();
 
     /// <summary>Where the remote capsule is relative to the local camera, for test logs.</summary>

@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Optional diagnostics plugin: the F1 diagnostics panel and zip, the census, the two-instance self test and the
+    audit probes. It uses PCBS2Coop.dll's internals and must come from the same build. Releases leave it out; a tester
+    drops PCBS2Coop.Diagnostics.dll into BepInEx\plugins\PCBS2Coop next to the mod.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <AssemblyName>PCBS2Coop.Diagnostics</AssemblyName>
+    <RootNamespace>PCBS2Coop</RootNamespace>
+    <!-- Same reason as the plugin: Unity 6 interop CoreModule exports its own NullableAttribute. -->
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\PCBS2Coop.Plugin\PCBS2Coop.Plugin.csproj" Private="false" />
+    <ProjectReference Include="..\PCBS2Coop.Network\PCBS2Coop.Network.csproj" Private="false" />
+    <Reference Include="BepInEx.Core"><HintPath>$(GameDir)\BepInEx\core\BepInEx.Core.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BepInEx.Unity.IL2CPP"><HintPath>$(GameDir)\BepInEx\core\BepInEx.Unity.IL2CPP.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Runtime"><HintPath>$(GameDir)\BepInEx\core\Il2CppInterop.Runtime.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Il2CppInterop.Common"><HintPath>$(GameDir)\BepInEx\core\Il2CppInterop.Common.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0Harmony"><HintPath>$(GameDir)\BepInEx\core\0Harmony.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="$(GameDir)\BepInEx\interop\*.dll"><Private>false</Private></Reference>
+  </ItemGroup>
+  <!-- Dev builds copy the plugin into the game next to the mod. Skipped (with a warning) while the game is running. -->
+  <Target Name="DeployToGame" AfterTargets="Build" Condition="'$(DeployToGame)' != 'false'">
+    <PropertyGroup><PluginDir>$(GameDir)\BepInEx\plugins\PCBS2Coop</PluginDir></PropertyGroup>
+    <MakeDir Directories="$(PluginDir)" />
+    <Copy SourceFiles="$(OutDir)PCBS2Coop.Diagnostics.dll" DestinationFolder="$(PluginDir)" Retries="0" ContinueOnError="WarnAndContinue" />
+    <Message Importance="high" Text="Deployed diagnostics to $(PluginDir)" />
+  </Target>
+</Project>

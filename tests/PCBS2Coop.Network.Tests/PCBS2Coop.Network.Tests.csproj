@@ -6,4 +6,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\PCBS2Coop.Network\PCBS2Coop.Network.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Game-free code of the diagnostics plugin. -->
+    <Compile Include="..\..\src\PCBS2Coop.Diagnostics\Redactor.cs" Link="Linked\Redactor.cs" />
+  </ItemGroup>
 </Project>

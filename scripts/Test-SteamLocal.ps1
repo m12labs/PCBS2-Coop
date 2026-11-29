@@ -22,7 +22,8 @@ dotnet build (Join-Path $steamWorkspace 'PCBS2Coop.sln') -c Release -p:DeployToG
 if ($LASTEXITCODE -ne 0) { throw 'Build failed; no game launched.' }
 $steamBuild = Join-Path $steamWorkspace 'src/PCBS2Coop.Plugin/bin/Release/net6.0'
 $steamInstalled = Join-Path $steamGame 'BepInEx/plugins/PCBS2Coop'
-$steamFiles = @('PCBS2Coop.dll', 'PCBS2Coop.Network.dll', 'LiteNetLib.dll', 'steam/PCBS2Coop.Steam.dll', 'steam/Facepunch.Steamworks.Win64.dll', 'steam/steam_api64.dll', 'steam/Facepunch.Steamworks.LICENSE', 'steam/Steamworks.NOTICES.md')
+# The Steam probe lives in the diagnostics plugin, built into its own folder.
+$steamFiles = @('PCBS2Coop.dll', 'PCBS2Coop.Network.dll', 'LiteNetLib.dll', 'PCBS2Coop.Diagnostics.dll', 'steam/PCBS2Coop.Steam.dll', 'steam/Facepunch.Steamworks.Win64.dll', 'steam/steam_api64.dll', 'steam/Facepunch.Steamworks.LICENSE', 'steam/Steamworks.NOTICES.md')
 if (Test-Path -LiteralPath (Join-Path $steamBuild 'pcbs2coop-player.bundle')) { $steamFiles += 'pcbs2coop-player.bundle' }
 foreach ($steamFile in $steamFiles) {
     $destination = Join-Path $steamInstalled $steamFile
@@ -32,7 +33,7 @@ foreach ($steamFile in $steamFiles) {
         Copy-Item -LiteralPath $destination -Destination $backup
     }
     New-Item -ItemType Directory -Force ([IO.Path]::GetDirectoryName($destination)) | Out-Null
-    $source = Join-Path $steamBuild $steamFile
+    $source = if ($steamFile -eq 'PCBS2Coop.Diagnostics.dll') { Join-Path $steamWorkspace "src/PCBS2Coop.Diagnostics/bin/Release/net6.0/$steamFile" } else { Join-Path $steamBuild $steamFile }
     Copy-Item -LiteralPath $source -Destination $destination -Force
     if ((Get-FileHash -LiteralPath $source).Hash -ne (Get-FileHash -LiteralPath $destination).Hash) { throw "Deployment mismatch: $steamFile" }
 }

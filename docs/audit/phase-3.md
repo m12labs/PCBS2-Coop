@@ -106,7 +106,7 @@ This pass inspected the cited declarations/native excerpts and mod interfaces on
 
 ## Task 3b runtime evidence
 
-Task 3b uses [Phase3Probe](../../src/PCBS2Coop.Plugin/Phase3Probe.cs), enabled only by `PCBS2COOP_AUTOTEST=host|join` plus `PCBS2COOP_PROBE=3`. Normal play installs none of these observer hooks. The existing self-test starts an isolated co-op world/admission, then yields its controls to the operator instead of running its marker/pause/departure script. No world synchronization command or save schema changed; mod version stays 0.3.
+Task 3b uses [Phase3Probe](../../src/PCBS2Coop.Diagnostics/Phase3Probe.cs), enabled only by `PCBS2COOP_AUTOTEST=host|join` plus `PCBS2COOP_PROBE=3`. Normal play installs none of these observer hooks. The existing self-test starts an isolated co-op world/admission, then yields its controls to the operator instead of running its marker/pause/departure script. No world synchronization command or save schema changed; mod version stays 0.3.
 
 This section records the historical 3b build. Current version 0.4 and its paired-save regression instructions are in task 3c below.
 

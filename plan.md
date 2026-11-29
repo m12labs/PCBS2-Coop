@@ -156,9 +156,9 @@ Order follows data integrity and dependencies first, usable standard Free Build 
 #### 1f. Diagnostics and controlled test setup
 
 - **Status:** Complete.
-- **Outcome and audit IDs:** self test isolates saves in a disposable folder and only auto-accepts overwrite prompts there; exchanges markers and logs a comparable world summary; opt-in census (`PCBS2COOP_DIAG=1` or self test) records identity, save paths, load/pause flags, bench slots and scene roots. SS-040; test-safety finding on the shared `Saves` folder.
+- **Outcome and audit IDs:** self test isolates saves in a disposable folder and only auto-accepts overwrite prompts there; exchanges markers and logs a comparable world summary; census (self test, or F3 in the diagnostics plugin's F1 panel) records identity, save paths, load/pause flags, bench slots and scene roots. SS-040; test-safety finding on the shared `Saves` folder.
 - **Dependencies and decisions:** working rule 5 (owner's saves untouched).
-- **Scope and evidence:** [AutoTest.cs](src/PCBS2Coop.Plugin/AutoTest.cs), [Diagnostics.cs](src/PCBS2Coop.Plugin/Diagnostics.cs).
+- **Scope and evidence:** [AutoTest.cs](src/PCBS2Coop.Diagnostics/AutoTest.cs), [Diagnostics.cs](src/PCBS2Coop.Diagnostics/Diagnostics.cs).
 - **Work:** as above.
 - **Acceptance:** owner's save files unchanged by a self-test run; both peers log the same world summary.
 - **Completion evidence:** run R1 (save hashes identical; census files written).

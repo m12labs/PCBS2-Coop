@@ -12,7 +12,7 @@ public sealed class CoopRunner : MonoBehaviour
     public CoopRunner(IntPtr ptr) : base(ptr) { }
 
     public const string MenuScene = "Main_Menu";
-    /// <summary>The Free Build workshop (probes and the self test run there).</summary>
+    /// <summary>The Free Build workshop.</summary>
     public const string WorkshopScene = CoopCampaign.FreeBuildScene;
 
     /// <summary>A workshop a co-op world can be played in: the Free Build workshop or a supported Career shop (phase 15).</summary>
@@ -28,23 +28,15 @@ public sealed class CoopRunner : MonoBehaviour
     internal ChatBox Chat { get; private set; }
 
     private TextMeshProUGUI _status;
-    private AutoTest _autoTest;
-    private Probe _probe;
-    private Phase3Probe _phase3Probe;
-    private Phase6Probe _phase6Probe;
     private CoopInviteMenu _inviteMenu;
-    private SteamProbe _steamProbe;
 
     private void Awake()
     {
         Instance = this;
         Coop = new CoopController();
         Chat = new ChatBox(Coop);
-        _autoTest = AutoTest.FromEnvironment();
-        if (Probe.Enabled) _probe = new Probe();
-        if (Phase3Probe.Enabled) _phase3Probe = new Phase3Probe();
-        if (Phase6Probe.Enabled) _phase6Probe = new Phase6Probe();
-        if (SteamProbe.Enabled) _steamProbe = new SteamProbe();
+        if (DiagnosticsHooks.Attached) Plugin.Logger.LogInfo("Diagnostics plugin attached.");
+        DiagnosticsHooks.RaiseStarted(this);
     }
 
     private void Update()
@@ -76,11 +68,7 @@ public sealed class CoopRunner : MonoBehaviour
         _inviteMenu.Update(workshop);
         UpdateStatus(workshop);
         Chat.Update(workshop);
-        _autoTest?.Update(this);
-        _probe?.Update(this);
-        _phase3Probe?.Update(this);
-        _phase6Probe?.Update();
-        _steamProbe?.Update(this);
+        DiagnosticsHooks.RaiseUpdated(this);
     }
 
     private void OnApplicationQuit()

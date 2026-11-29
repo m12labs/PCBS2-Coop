@@ -60,7 +60,7 @@ internal sealed class CoopDialog
     /// <summary>Waiting for a lobby or a connection: the list behind is not clickable.</summary>
     public bool Busy => IsOpen && _mode == Mode.Waiting;
     public GameObject ApplyButton => _apply;
-    /// <summary>The message or status line shown (probe reports).</summary>
+    /// <summary>The message or status line shown (read by the diagnostics plugin's probes).</summary>
     internal string StatusText => _status != null ? _status.text : null;
     /// <summary>A world was deleted (the menu updates Continue / Load Game).</summary>
     public Action WorldsChanged { get; set; }

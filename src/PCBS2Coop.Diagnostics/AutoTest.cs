@@ -22,7 +22,7 @@ namespace PCBS2Coop;
 /// <item>Departure: the host returns to the main menu; the guest must follow with the reason and both must get
 /// their save folder back.</item>
 /// </list>
-/// Census files and screenshots go to BepInEx/PCBS2Coop-diag. Normal play never runs this.
+/// Census files and screenshots go to BepInEx/PCBS2Coop-diag. Part of the diagnostics plugin; normal play never runs it.
 /// </summary>
 internal sealed class AutoTest
 {
