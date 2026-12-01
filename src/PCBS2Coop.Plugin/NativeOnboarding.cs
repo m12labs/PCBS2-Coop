@@ -19,7 +19,7 @@ namespace PCBS2Coop;
 /// <item>When both players move the same tutorial at once, the first move wins and the other game follows it.</item>
 /// </list>
 /// </summary>
-internal sealed class NativeOnboarding : IOnboardingNative
+internal sealed partial class NativeOnboarding : IOnboardingNative
 {
     private const float SampleEvery = 0.25f, PendingTimeout = 10f, BackWindow = 3f;
 
@@ -38,7 +38,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
     {
         _coop = coop; _world = world;
         Handler = new OnboardingWorld(coop.Activity, this);
-        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _readFailed = false; };
+        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _readFailed = false; };
         world.Rejected += OnRejected;
     }
 
@@ -94,6 +94,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
         foreach (var (type, p) in _pending.ToList())
             if (now - p.At > PendingTimeout) _pending.Remove(type);
         ReportLeftovers();
+        if (_ending != null) { ContinueEnding(now); return; }
         if (now < _next) return;
         _next = now + SampleEvery;
         PruneOutlines();
@@ -177,13 +178,14 @@ internal sealed class NativeOnboarding : IOnboardingNative
     }
 
     /// <summary>Set this game's tutorial to the shared state and step, the game's own way.</summary>
-    private void Follow(OnboardingFact fact)
+    private void ApplyFollow(OnboardingFact fact)
     {
         try
         {
             var tutorial = Read().Where(x => x.Fact.Type == fact.Type).Select(x => x.Tutorial).FirstOrDefault();
             if (tutorial == null) { Plugin.Logger.LogInfo($"[tutorial] {Short(fact.Type)} isn't on this game; skipped."); return; }
-            ClearHighlights(fact.Type);
+            // Ending this game's guide may already have brought the tutorial here, with the next step's own pointer up.
+            if ((int)tutorial.State != fact.State || tutorial.getOnboardingProgress != fact.Progress) ClearHighlights(fact.Type);
             var handled = RunStepEnd(tutorial, fact);
             NativeProjection.Run(() =>
             {
@@ -195,8 +197,7 @@ internal sealed class NativeOnboarding : IOnboardingNative
                 }
                 if (tutorial.getOnboardingProgress != fact.Progress)
                 {
-                    var property = tutorial.GetEnumProperty() ?? throw new InvalidDataException("the tutorial has no step property");
-                    property.SetValue(tutorial, Il2CppSystem.Enum.ToObject(property.PropertyType, fact.Progress));
+                    SetProgress(tutorial, fact.Progress);
                     // The game's own step end showed the next step's prompt; keep it.
                     if (!handled) JobTutorialHintUi.ClearActionBar(false);
                 }
@@ -358,6 +359,8 @@ internal sealed class NativeOnboarding : IOnboardingNative
                 if (YellowMaterial(renderer) is { } material)
                     found.Add($"yellow {renderer.name} ({material}) under {Path(renderer.transform)}");
             }
+            var guides = RunningGuides();
+            if (guides.Count > 0) found.Insert(0, "guide " + string.Join(" + ", guides.Select(g => $"{g.Name} at {g.State}")));
             var list = found.Count == 0 ? "nothing" : string.Join("; ", found.Take(40));
             Plugin.Logger.LogInfo(r.Progress < 0 ? $"[tutorial] /outlines: this game draws: {list}." : $"[tutorial] {Short(r.Type)} step {r.Progress} followed; this game still draws: {list}.");
         }

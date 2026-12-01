@@ -195,6 +195,8 @@ There is no "part installed" event for tutorials. `BaseOnboardingClass` declares
 
 It also shows why no alarm rang. Guide state is outside every comparison, correctly, since players may stand in different places. A cheap warning is possible: log when an active guide job's target part is already installed, or when its tutorial step is older than the shared step.
 
+**Done in 0.106 (not run in game).** Step 0 of the migration: `NativeOnboarding.Guides` ends the running guides through their FINISHED state before this game follows a step. It reads the guide objects by native field, so the shared generic bodies are not called or hooked.
+
 ## 7. Options
 
 | | (a) Send every function call | (b) Replay each player action | (c) Today, extended |

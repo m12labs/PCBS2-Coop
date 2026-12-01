@@ -5,6 +5,8 @@
     <RootNamespace>PCBS2Coop</RootNamespace>
     <!-- Unity 6 interop CoreModule exports its own NullableAttribute; nullable metadata cannot be emitted here. -->
     <Nullable>disable</Nullable>
+    <!-- Native static fields are read through a pointer (NativeOnboarding.Guides). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <ItemGroup>

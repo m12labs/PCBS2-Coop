@@ -4,6 +4,10 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.106 (November 30, 2026)
+
+- Fixes a tutorial pointer that stayed on the old step for the second player, for example on Graphics Cards after the other player had installed the GPU. Before a game follows the other player past a step, it ends its own running guide for that step through the guide's own finished state. Covers the install, removal, screw, part selection, power-on and exit guides. The `/outlines` and followed-step log lines now name a running guide. Not run in game.
+
 ## 0.105 (November 30, 2026)
 
 - Fixes a desync when a USB drive goes into a PC whose motherboard a player installed. The new board also listed the USB ports of its own preview, so the two games numbered the port differently. The guest then reloaded the PC without the drive (a different boot message on each game), went out of sync and could not rejoin. Not run in game.
