@@ -58,6 +58,7 @@ internal static class GamePatches
             workstations.PatchAll(typeof(NativeWorkstations.SwapIntercept));
             workstations.PatchAll(typeof(NativeWorkstations.SavedLightingHook));
             new Harmony(Plugin.Guid + ".assembly-preview").PatchAll(typeof(NativeAssembly.PreviewTrace));
+            new Harmony(Plugin.Guid + ".assembly-usb").PatchAll(typeof(NativeAssembly.UsbSlotList));
             var latches = new Harmony(Plugin.Guid + ".latches");
             latches.PatchAll(typeof(NativeMechanisms.GestureScope));
             latches.PatchAll(typeof(NativeMechanisms.ToggleIntercept));

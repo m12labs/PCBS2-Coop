@@ -623,4 +623,31 @@ internal sealed class NativeAssembly : IAssemblyNative
         { if (__state && __result != null) Previews[__result.Pointer.ToInt64()] = __result; }
         private static void Finalizer(bool __state) { if (__state) _previewDepth--; }
     }
+
+    /// <summary>A motherboard numbers its USB ports once, in <c>Awake</c>, from every USB slot under its hierarchy root.
+    /// Installing one over its own preview (or reloading a PC over its old mesh) destroys the old object only at frame
+    /// end, so the new board lists the dying board's ports first. The save's <c>usbSlots</c> index then differs from the
+    /// other game's, and the game's own loader drops the drive. Keep only this board's and its case's ports.</summary>
+    [HarmonyPatch(typeof(Motherboard), "Awake")]
+    internal static class UsbSlotList
+    {
+        private static void Postfix(Motherboard __instance)
+        {
+            if (CoopController.Instance is not { } coop || coop.Session.Role == Role.None) return;
+            try
+            {
+                var slots = __instance.cachedUSBSlots?.ToArray();
+                if (slots == null || slots.Length == 0) return;
+                var mesh = __instance.caseInstalledIn;
+                var others = __instance.transform.root.GetComponentsInChildren<Motherboard>(true)
+                    .Where(b => b != null && b.Pointer != __instance.Pointer).ToArray();
+                var own = slots.Where(s => s != null && (mesh == null || s.transform.IsChildOf(mesh.transform)) &&
+                    !others.Any(b => s.transform.IsChildOf(b.transform))).ToArray();
+                if (own.Length == slots.Length) return;
+                __instance.cachedUSBSlots = own;
+                Plugin.Logger.LogInfo($"[assembly] motherboard {__instance.name}: dropped {slots.Length - own.Length} USB port(s) of another object; {own.Length} left.");
+            }
+            catch (Exception e) { Plugin.Logger.LogError($"[assembly] a motherboard's USB ports could not be checked: {e}"); }
+        }
+    }
 }
