@@ -97,8 +97,8 @@ internal sealed partial class NativeWorkshop
     /// <summary>Send content (kept here first), then run <paramref name="after"/> with the epoch it was sent under.</summary>
     internal bool SendContent(byte[] data, string what, Action<ulong> after)
     {
-        if (data.Length > WorkshopWorld.MaxContentBytes) { _coop.Notice($"{what} is too large to share in co-op (the limit is 8 MB)."); return false; }
-        if (!Active || Epoch == null) { _coop.Notice($"{what} isn't shared: the shared world isn't ready on this game yet."); return false; }
+        if (data.Length > WorkshopWorld.MaxContentBytes) { _coop.Notice($"{what} is too large to share in co-op (the limit is 8 MB).", HudKind.Refused); return false; }
+        if (!Active || Epoch == null) { _coop.Refuse(what, "The shared world isn't ready on this game yet."); return false; }
         StoreContent(SHA256.HashData(data), data);
         Queue(data, what, after);
         return true;
@@ -126,7 +126,7 @@ internal sealed partial class NativeWorkshop
                 else if (Time.realtimeSinceStartup - o.StuckSince > StuckLimit)
                 {
                     _outgoing.Dequeue();
-                    _coop.Notice($"{Capital(o.What)} wasn't shared: the connection to the host is too slow.");
+                    _coop.Notice($"{Capital(o.What)} wasn't shared: the connection to the host is too slow.", HudKind.Failed);
                 }
                 return;
             }
@@ -145,8 +145,8 @@ internal sealed partial class NativeWorkshop
     {
         if (Time.realtimeSinceStartup < _quietRejectsUntil) return;
         _quietRejectsUntil = Time.realtimeSinceStartup + 5f;
-        if (_outgoing.Count > 0) { var o = _outgoing.Dequeue(); _coop.Notice($"{Capital(o.What)} wasn't shared: {why}"); }
-        else _coop.Notice("Not shared: " + why);
+        if (_outgoing.Count > 0) { var o = _outgoing.Dequeue(); _coop.Refuse(Capital(o.What), why); }
+        else _coop.Refuse("Content", why);
     }
 
     /// <summary>Guest: ask the host for the world's pictures this game doesn't have.</summary>
@@ -220,7 +220,7 @@ internal sealed partial class NativeWorkshop
         catch (Exception e) { problem = "the picture file can't be read (" + e.Message + ")"; }
         if (data == null || data.Length == 0)
         {
-            _coop.Notice($"That wallpaper can't be used in co-op: {problem ?? "the picture is empty"}.");
+            _coop.Notice($"That wallpaper can't be used in co-op: {problem ?? "the picture is empty"}.", HudKind.Refused);
             Plugin.Logger.LogInfo($"[content] wallpaper on PC {pc} refused: {problem}; back to '{previous}'.");
             if (!string.IsNullOrEmpty(previous) && os.m_computer?.m_software is { } sw)
                 NativeProjection.Run(() => { sw.m_wallpaper = previous; os.SetWallpaper(previous); });

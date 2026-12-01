@@ -196,7 +196,7 @@ internal sealed class NativeCustomization : ICustomizationNative
                     var signature = Convert.ToHexString(SHA256.HashData(all.ToArray()));
                     if (_sentLights.TryGetValue(key, out var last) && last == signature) continue;
                     foreach (var payload in payloads)
-                        if (!_world.Submit(CommandTypes.Customization, payload, out _)) { _coop.Notice("Lighting not shared: not connected to the host's world."); return; }
+                        if (!_world.Submit(CommandTypes.Customization, payload, out _)) { _coop.Refuse("Lighting", "Not connected to the host's world."); return; }
                     _sentLights[key] = signature;
                     sent += lights.Count;
                 }

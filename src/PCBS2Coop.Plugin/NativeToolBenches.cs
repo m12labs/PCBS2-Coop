@@ -55,7 +55,7 @@ internal sealed partial class NativeToolBenches : IToolBenchNative
 
     private bool Ready => _world.Admitted && _world.Divergence == null && _coop.Objects.Initialized && _coop.Activity.Get(_world.Local) != null;
     private static bool Bypass => NativeProjection.Active || !NativePcLifecycle.InCoopWorkshop;
-    private void Notice(string text) => _coop.Notice(text.Replace(Handler.Name + ": ", ""));
+    private void Notice(string text) => _coop.Refuse("Tool table", text);
 
     /// <summary>The label over the other player's capsule while they use a table, or null.</summary>
     internal string LabelOf(ActorSlot actor) => Handler.Of(actor) is { } u

@@ -25,7 +25,7 @@ internal static class CareerGuards
             return false;
         }
         if (CoopSaves.Current == CoopSaves.Mode.Host) return true;
-        CoopController.Instance?.Notice($"Only the host can {action} in co-op for now.");
+        CoopController.Instance?.Notice($"Only the host can {action} in co-op for now.", HudKind.Refused);
         Plugin.Logger.LogInfo($"[career] refused: this guest tried to {action}.");
         return false;
     }
@@ -51,7 +51,7 @@ internal static class CareerGuards
         var coop = CoopController.Instance;
         if (coop == null) return true;
         if (EndDayBlocker(coop) is not { } why) { coop.Jobs?.DayStarted(); return true; }
-        coop.Notice(why);
+        coop.Notice(why, HudKind.Refused);
         Plugin.Logger.LogInfo("[career] End Day waits: " + why);
         return false;
     }
@@ -73,7 +73,7 @@ internal static class CareerGuards
                 return false;
             }
             if (EndDayBlocker(coop) is not { } why) return true;
-            coop.Notice(why);
+            coop.Notice(why, HudKind.Refused);
             Plugin.Logger.LogInfo($"[career] {(skip ? "Skip Work" : "End Day")} waits: {why}");
             return false;
         }

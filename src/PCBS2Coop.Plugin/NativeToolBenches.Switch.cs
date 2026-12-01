@@ -38,7 +38,7 @@ internal sealed partial class NativeToolBenches
         if (!sent)
         {
             _switching = null;
-            Notice("Table change not shared: not connected to the host's world.");
+            Notice("Not connected to the host's world.");
             return;
         }
         if (_switching is { } pending && pending.Bench == key && pending.Op == default) _switching = (key, before, op);

@@ -1,8 +1,6 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using PCBS2Coop.Network;
-using Object = UnityEngine.Object;
 
 namespace PCBS2Coop;
 
@@ -26,15 +24,17 @@ public sealed class CoopRunner : MonoBehaviour
     internal CoopMenu Menu { get; private set; }
     internal string Scene { get; private set; } = "";
     internal ChatBox Chat { get; private set; }
+    internal CoopHud Hud { get; private set; }
 
-    private TextMeshProUGUI _status;
     private CoopInviteMenu _inviteMenu;
+    private bool _hudFailed;
 
     private void Awake()
     {
         Instance = this;
         Coop = new CoopController();
         Chat = new ChatBox(Coop);
+        Hud = new CoopHud(Coop);
         if (DiagnosticsHooks.Attached) Plugin.Logger.LogInfo("Diagnostics plugin attached.");
         DiagnosticsHooks.RaiseStarted(this);
     }
@@ -66,7 +66,8 @@ public sealed class CoopRunner : MonoBehaviour
         Coop.Update(workshop);
         _inviteMenu ??= new CoopInviteMenu(Coop);
         _inviteMenu.Update(workshop);
-        UpdateStatus(workshop);
+        try { Hud.Update(workshop); }
+        catch (Exception e) { if (!_hudFailed) { _hudFailed = true; Plugin.Logger.LogError("[hud] " + e); } } // once, not every frame
         Chat.Update(workshop);
         DiagnosticsHooks.RaiseUpdated(this);
     }
@@ -79,40 +80,5 @@ public sealed class CoopRunner : MonoBehaviour
             EosBootstrap.Service?.Dispose();
             SteamBootstrap.Service?.Dispose();
         }
-    }
-
-    /// <summary>One line at the top-left of the workshop showing the session state.</summary>
-    private void UpdateStatus(bool inWorkshop)
-    {
-        var show = (inWorkshop && Coop.Session.IsRunning) || Coop.ActiveNotice != null;
-        if (show && _status == null) _status = CreateStatus();
-        if (_status == null) return;
-        _status.gameObject.SetActive(show);
-        if (!show) return;
-        _status.text = Coop.Session.IsRunning ? Coop.StatusLine + Coop.ProblemSummary : Coop.ActiveNotice;
-    }
-
-    private TextMeshProUGUI CreateStatus()
-    {
-        TMP_Text style = null;
-        foreach (var t in Object.FindObjectsOfType<TextMeshProUGUI>())
-            if (t.font != null) { style = t; break; }
-        if (style == null) return null;
-
-        var go = new GameObject("PCBS2Coop Status");
-        go.transform.SetParent(transform, false);
-        var canvas = go.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 5000;
-        var text = Ui.NewText("Text", go.transform, style, "", 22, TextAlignmentOptions.TopLeft);
-        var rt = text.rectTransform;
-        rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0, 1);
-        rt.anchoredPosition = new Vector2(16, -12);
-        rt.sizeDelta = new Vector2(1600, 40);
-        text.color = Color.white;
-        text.richText = false;
-        text.outlineWidth = 0.2f;
-        text.outlineColor = Color.black;
-        return text;
     }
 }

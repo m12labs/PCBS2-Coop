@@ -58,7 +58,7 @@ internal static class CommerceHooks
             try
             {
                 var id = NativeCareer.Current?.IdForUse(__instance.item) ?? 0;
-                if (id == 0) CoopController.Instance?.Notice("That part isn't in the shared inventory yet; try again in a moment.");
+                if (id == 0) CoopController.Instance?.Notice("That part isn't in the shared inventory yet; try again in a moment.", HudKind.Refused);
                 else NativeCommerce.Current?.RequestSale(new[] { id });
             }
             catch (System.Exception e) { Plugin.Logger.LogError("[shop] sell hook failed: " + e); }
@@ -75,7 +75,7 @@ internal static class CommerceHooks
             try
             {
                 var ids = NativeCareer.Current?.BrokenItems() ?? new List<ulong>();
-                if (ids.Count == 0) CoopController.Instance?.Notice("There are no broken parts in the shared inventory.");
+                if (ids.Count == 0) CoopController.Instance?.Notice("There are no broken parts in the shared inventory.", HudKind.Refused);
                 else NativeCommerce.Current?.RequestSale(ids);
             }
             catch (System.Exception e) { Plugin.Logger.LogError("[shop] sell hook failed: " + e); }

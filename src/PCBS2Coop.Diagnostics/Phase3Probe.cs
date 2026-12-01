@@ -221,7 +221,7 @@ internal sealed class Phase3Probe
         {
             var coop = runner.Coop;
             var result = new { role = coop.Session.Role.ToString(), sync = coop.SyncState, requestWaiting = coop.SyncRequestWaiting, outOfSync = coop.OutOfSync,
-                guestState = coop.Session.GuestState.ToString(), marker = runner.Chat.MarkerShown, typing = runner.Chat.Typing,
+                guestState = coop.Session.GuestState.ToString(), marker = runner.Hud.OutOfSyncShown, typing = runner.Chat.Typing,
                 lines = coop.ChatLines.Select(l => l.Text) };
             File.WriteAllText(Path.Combine(_dir, "chat-report.json"), JsonSerializer.Serialize(result)); Event("chat-report", result);
         }

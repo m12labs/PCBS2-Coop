@@ -76,9 +76,13 @@ internal sealed partial class CoopController
     public NativeToolBenches ToolBenches { get; private set; }
     public NativeCustomization Customization { get; private set; }
     public NativeWorkshop Workshop { get; private set; }
-    private string _notice;
-    private float _noticeUntil;
-    public string ActiveNotice => _notice != null && Time.realtimeSinceStartup < _noticeUntil ? _notice : null;
+    /// <summary>The messages the HUD shows (<see cref="CoopHud"/>).</summary>
+    public HudQueue Messages { get; } = new();
+    /// <summary>The message on screen now, or null (for the diagnostics plugin).</summary>
+    public string ActiveNotice => (Messages.Toast(Time.realtimeSinceStartup) ?? Messages.Crosshair(Time.realtimeSinceStartup))?.Text;
+    /// <summary>Why the last co-op save failed, or null.</summary>
+    public string SaveError => _saveError;
+    private string _saveErrorShown;
     /// <summary>Reason the last connection or world entry failed, or null. Shown on the main menu.</summary>
     public string LastFailure { get; private set; }
     /// <summary>A reason to show once the main menu is back (the guest left a world). Read with <see cref="TakeMenuMessage"/>.</summary>
@@ -87,11 +91,25 @@ internal sealed partial class CoopController
     private bool _returnToCoopMenu;
     /// <summary>The main menu was reached from a co-op world: open it on the co-op list. Read once.</summary>
     public bool TakeReturnToCoopMenu() { var r = _returnToCoopMenu; _returnToCoopMenu = false; return r; }
-    /// <summary>Show a short message on the workshop status line (for example, why the host refused a request).</summary>
-    public void Notice(string text, float seconds = 6f)
+    /// <summary>Show a short message to this player.</summary>
+    public void Notice(string text, HudKind kind = HudKind.Info, float seconds = 6f)
     {
-        _notice = text; _noticeUntil = Time.realtimeSinceStartup + seconds;
+        Messages.Post(text, kind, kind == HudKind.Busy ? HudQueue.BusySeconds : seconds, Time.realtimeSinceStartup);
         Plugin.Logger.LogWarning("[notice] " + text);
+    }
+
+    /// <summary>A change of this player was refused: log the whole reason and show a short one. When the other player is
+    /// in the way, it says what they are doing (under the crosshair).</summary>
+    public void Refuse(string what, string why)
+    {
+        var host = Session.Role == Role.Host;
+        string doing = null;
+        if (Activity != null)
+            try { doing = HudWording.Doing(host ? ActorSlot.Guest : ActorSlot.Host, Activity, Edits?.Handler); }
+            catch (Exception e) { Plugin.Logger.LogInfo("[notice] could not tell what the other player is doing: " + e.Message); }
+        var (text, kind) = HudWording.Refusal(why, host, doing);
+        Messages.Post(text, kind, kind == HudKind.Busy ? HudQueue.BusySeconds : 5f, Time.realtimeSinceStartup);
+        Plugin.Logger.LogWarning($"[notice] {what} refused: {why} (shown as \"{text}\")");
     }
     public string PeerLabel => Session.Role == Role.Host ? "Client" : "Host";
     /// <summary>The local world finished loading (both roles).</summary>
@@ -457,7 +475,7 @@ internal sealed partial class CoopController
     {
         var steam = SteamBootstrap.Service;
         if (!IdleMainMenu || steam.Busy || steam.HasLobby)
-        { Notice("Return to the main menu, then accept the Steam invite again."); return; }
+        { Notice("Return to the main menu, then accept the Steam invite again.", HudKind.Refused); return; }
         if (!GamePatches.Ready) { ShowSteamMessage("The co-op hooks are not ready. See the log."); return; }
         LastFailure = null;
         _lastJoin = new JoinTarget(null, 0, lobby);
@@ -497,7 +515,7 @@ internal sealed partial class CoopController
         SteamBootstrap.Service?.Cancel();
         EosBootstrap.Service?.Cancel();
         Objects.Reset();
-        Activity?.Reset(); _nativeActivity = null; Lifecycle = null; Transfers = null; Workstations = null; Career = null; Commerce = null; Packages = null; Jobs = null; Day = null; Onboarding = null; NativeAchievements.Reset(); _notice = null; ResetAutosave(); ResetDayEnd(); ResetRenovation();
+        Activity?.Reset(); _nativeActivity = null; Lifecycle = null; Transfers = null; Workstations = null; Career = null; Commerce = null; Packages = null; Jobs = null; Day = null; Onboarding = null; NativeAchievements.Reset(); Messages.Clear(); ResetAutosave(); ResetDayEnd(); ResetRenovation();
         DestroyView();
         _pointers.Reset(); _localCursor = default;
         _readiness.Reset();
@@ -597,7 +615,7 @@ internal sealed partial class CoopController
                 Session.World.Submit(CommandTypes.ActorActivity, ActivityWorld.Presence(ActorSlot.Host, Session.LocalIdentity.Player), out _);
                 _hostWorldStarted = true;
                 // Shown longer than other notices: the loading screen may still be fading out.
-                if (_restoredNote != null) { AddChat(_restoredNote.Full); Notice(_restoredNote.Short, 15f); _restoredNote = null; }
+                if (_restoredNote != null) { AddChat(_restoredNote.Full); Notice(_restoredNote.Short, seconds: 15f); _restoredNote = null; }
                 Plugin.Logger.LogInfo($"[objects] host bound {Objects.Model.Pcs.Count} PCs, next ID {Objects.Model.NextId}, world {Objects.Model.WorldId}.");
                 _initialSaveAt = Time.realtimeSinceStartup + 1; _initialSaveGiveUp = Time.realtimeSinceStartup + 60;
             }
@@ -1119,12 +1137,15 @@ internal sealed partial class CoopController
         }
     }
 
-    /// <summary>Short status suffix for problems the player should know about, or "".</summary>
+    /// <summary>The words of the HUD's chip.</summary>
+    public HudChip Chip => HudChip.Of(Session.Role == Role.Host, _hostWorldStarted, Session.IsJoined, Session.GuestState, Session.SendingSnapshot,
+        SyncRunning, OutOfSync != null);
+
+    /// <summary>Short status suffix for the diagnostics report, or "".</summary>
     public string ProblemSummary
     {
         get
         {
-            if (_notice != null && Time.realtimeSinceStartup < _noticeUntil) return " · " + _notice;
             if (_saveError != null) return " · SAVE FAILED (see log)";
             if (OutOfSync != null) return " · OUT OF SYNC (type /sync)";
             if (SyncRunning) return " · syncing";
@@ -1134,7 +1155,7 @@ internal sealed partial class CoopController
         }
     }
 
-    /// <summary>One-line session status for the workshop overlay.</summary>
+    /// <summary>One-line session status for the diagnostics report.</summary>
     public string StatusLine
     {
         get

@@ -132,7 +132,7 @@ internal sealed partial class NativePcLifecycle : IPcNative, IPcImportNative
         Restore(request);
     }
 
-    private void Refuse(string what, string why) => _coop.Notice($"{what} refused: {why.Replace(Handler.Name + ": ", "")}");
+    private void Refuse(string what, string why) => _coop.Refuse(what, why);
 
     /// <summary>Put the native UI back the way the game's own "No" answer does.</summary>
     private static void Restore(Request request)
@@ -458,7 +458,7 @@ internal sealed partial class NativePcLifecycle : IPcNative, IPcImportNative
             {
                 var item = __instance.item;
                 if (!__instance.enabled || item == null || item.GetPart()?.m_type != PartDesc.Type.CASE || !__instance.CanSwitchCase()) return true;
-                if (Current == null) { CoopController.Instance.Notice("Case spawn refused: the shared world isn't ready on this game yet."); return false; }
+                if (Current == null) { CoopController.Instance.Refuse("Case spawn", "The shared world isn't ready on this game yet."); return false; }
                 Current.RequestCreate(item);
             }
             catch (Exception e) { Plugin.Logger.LogError("[objects] case spawn request failed: " + e); }
@@ -478,7 +478,7 @@ internal sealed partial class NativePcLifecycle : IPcNative, IPcImportNative
                 var carried = Workshop.GetCarriedCase();
                 if (carried?.m_computer == null || computerSave == null || carried.m_computer.Pointer != computerSave.Pointer)
                     return NativeActivity.Allow(CoopController.Instance?.Objects.IdOf(computerSave) ?? default);
-                if (Current == null) { CoopController.Instance.Notice("Case delete refused: the shared world isn't ready on this game yet."); return false; }
+                if (Current == null) { CoopController.Instance.Refuse("Case delete", "The shared world isn't ready on this game yet."); return false; }
                 Current.RequestCarriedDelete(carried);
             }
             catch (Exception e) { Plugin.Logger.LogError("[objects] case delete request failed: " + e); }
@@ -497,7 +497,7 @@ internal sealed partial class NativePcLifecycle : IPcNative, IPcImportNative
             {
                 if (Current == null)
                 {
-                    CoopController.Instance.Notice("PC delete refused: the shared world isn't ready on this game yet.");
+                    CoopController.Instance.Refuse("PC delete", "The shared world isn't ready on this game yet.");
                     __instance.OnClickNo_DeletePC();
                     return false;
                 }

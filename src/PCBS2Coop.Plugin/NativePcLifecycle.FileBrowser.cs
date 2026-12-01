@@ -43,7 +43,7 @@ internal sealed partial class NativePcLifecycle
             var owner = Current;
             if (owner?.Active != true || owner._openingFile != null)
             {
-                CoopController.Instance.Notice("Import refused: the shared cupboard isn't ready yet.");
+                CoopController.Instance.Refuse("Import", "The shared cupboard isn't ready yet.");
                 return false;
             }
             var designs = CustomCaseManager.Get()?.CustomisationList;

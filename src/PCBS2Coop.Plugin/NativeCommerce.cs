@@ -303,7 +303,7 @@ internal sealed class NativeCommerce : ICommerceNative
                 if (_seen.TryGetValue(shop, out var seen) && Same(lines, seen)) continue;
                 if (!CommerceWorld.LinesValid(lines))
                 {
-                    _coop.Notice("That cart is too large to share in co-op. Remove some items.");
+                    _coop.Notice("That cart is too large to share in co-op. Remove some items.", HudKind.Refused);
                     WriteCart(shop, Handler.Cart(shop).Lines);
                     continue;
                 }
@@ -360,29 +360,29 @@ internal sealed class NativeCommerce : ICommerceNative
                 case "cart":
                     WriteCart(p.Shop, Handler.Cart(p.Shop).Lines);
                     // The Cable app is on a shared desktop: the other game's mirrored click made the same edit.
-                    if (p.Shop != ShopKind.Cable) _coop.Notice("The other player changed that cart at the same moment; it shows theirs.");
+                    if (p.Shop != ShopKind.Cable) _coop.Notice(_coop.PeerLabel + " changed that cart too; it shows theirs.");
                     break;
                 case "baskets":
                     WriteBaskets(Handler.Baskets);
                     break;
                 case "order":
-                    _coop.Notice("The host couldn't place the order: " + text);
+                    _coop.Refuse("Order", text);
                     break;
                 case "sale":
-                    _coop.Notice("The host couldn't sell that: " + text);
+                    _coop.Refuse("Sale", text);
                     NativeCareer.Current?.Recheck();
                     break;
                 case "collect":
-                    _coop.Notice("The host couldn't collect the deliveries: " + text);
+                    _coop.Refuse("Deliveries", text);
                     break;
                 case "offer":
-                    _coop.Notice("The host couldn't buy that: " + text);
+                    _coop.Refuse("Purchase", text);
                     break;
                 case "shares":
-                    _coop.Notice("The host couldn't buy the shares: " + text);
+                    _coop.Refuse("Shares", text);
                     break;
                 case "price":
-                    _coop.Notice("The sale price wasn't shared: " + text);
+                    _coop.Refuse("Sale price", text);
                     break;
             }
             Plugin.Logger.LogInfo($"[shop] {p.What} refused: {text}");
@@ -394,11 +394,11 @@ internal sealed class NativeCommerce : ICommerceNative
 
     private bool ReadyToSend(ShopKind shop)
     {
-        if (!Active) { _coop.Notice("Shopping isn't shared yet; try again in a moment."); return false; }
-        if (_pending.Values.Any(p => p.What == "order")) { _coop.Notice("Your last order is still on its way to the host."); return false; }
+        if (!Active) { _coop.Notice("Shopping isn't shared yet; try again in a moment.", HudKind.Refused); return false; }
+        if (_pending.Values.Any(p => p.What == "order")) { _coop.Notice("Your last order is still on its way to the host.", HudKind.Refused); return false; }
         if (!CartSettled(shop) || _pending.Values.Any(p => p.What == "baskets"))
         {
-            _coop.Notice("The cart is still being shared; press Buy again in a moment.");
+            _coop.Notice("The cart is still being shared; press Buy again in a moment.", HudKind.Refused);
             return false;
         }
         return true;
@@ -412,7 +412,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     private void SendOrder(ShopOrder order)
     {
-        if (!Send(CommerceWorld.Order(Epoch, order), "order", order.Shop)) { _coop.Notice("Not connected to the host."); return; }
+        if (!Send(CommerceWorld.Order(Epoch, order), "order", order.Shop)) { _coop.Refuse("Request", "Not connected to the host."); return; }
         _coop.Notice("Placing your order with the host…");
         Plugin.Logger.LogInfo($"[shop] sent the {order.Shop} order: {order.Lines} line(s), total {order.Total}.");
     }
@@ -421,7 +421,7 @@ internal sealed class NativeCommerce : ICommerceNative
     internal void RequestOrder(Checkout checkout)
     {
         var shop = (ShopKind)(int)(checkout?.m_shopApp?.GetShopID() ?? 0);
-        if (!CommerceWorld.IsShop(shop) || shop == ShopKind.Cable) { _coop.Notice("That shop isn't shared in co-op yet."); return; }
+        if (!CommerceWorld.IsShop(shop) || shop == ShopKind.Cable) { _coop.Notice("That shop isn't shared in co-op yet.", HudKind.Refused); return; }
         if (!ReadyToSend(shop)) return;
         var d = checkout.GetDeliveryType();
         var cart = Handler.Cart(shop);
@@ -434,7 +434,7 @@ internal sealed class NativeCommerce : ICommerceNative
     {
         var record = app?.m_virtualComputer?.ComputerSave;
         var pc = record == null ? default : _coop.Objects.IdOf(record);
-        if (pc.IsNone) { _coop.Notice("Buy cables at a shared workshop PC in co-op."); return; }
+        if (pc.IsNone) { _coop.Notice("Buy cables at a shared workshop PC in co-op.", HudKind.Refused); return; }
         if (!ReadyToSend(ShopKind.Cable)) return;
         var cart = Handler.Cart(ShopKind.Cable);
         var total = cart.Lines.Sum(l => ReadLine(l).m_cost);
@@ -444,10 +444,10 @@ internal sealed class NativeCommerce : ICommerceNative
     /// <summary>Guest sells owned items (one from the inventory, or every broken one).</summary>
     internal void RequestSale(IReadOnlyList<ulong> items)
     {
-        if (!Active) { _coop.Notice("Selling isn't shared yet; try again in a moment."); return; }
+        if (!Active) { _coop.Notice("Selling isn't shared yet; try again in a moment.", HudKind.Refused); return; }
         if (items.Count == 0) return;
         if (items.Count > CommerceWorld.MaxSold) items = items.Take(CommerceWorld.MaxSold).ToList();
-        if (!Send(CommerceWorld.Sell(Epoch, items), "sale", default)) { _coop.Notice("Not connected to the host."); return; }
+        if (!Send(CommerceWorld.Sell(Epoch, items), "sale", default)) { _coop.Refuse("Request", "Not connected to the host."); return; }
         Plugin.Logger.LogInfo($"[shop] asked the host to sell {items.Count} item(s).");
     }
 
@@ -476,18 +476,18 @@ internal sealed class NativeCommerce : ICommerceNative
     /// <summary>Guest pressed Buy on a PC Bay offer.</summary>
     internal void RequestOffer(Offer offer)
     {
-        if (!Active) { _coop.Notice("PC Bay isn't shared yet; try again in a moment."); return; }
-        if (string.IsNullOrEmpty(offer?.m_id)) { _coop.Notice("That offer can't be bought in co-op."); return; }
-        if (_pending.Values.Any(p => p.What == "offer")) { _coop.Notice("Your last purchase is still on its way to the host."); return; }
+        if (!Active) { _coop.Notice("PC Bay isn't shared yet; try again in a moment.", HudKind.Refused); return; }
+        if (string.IsNullOrEmpty(offer?.m_id)) { _coop.Notice("That offer can't be bought in co-op.", HudKind.Refused); return; }
+        if (_pending.Values.Any(p => p.What == "offer")) { _coop.Notice("Your last purchase is still on its way to the host.", HudKind.Refused); return; }
         if (Send(CommerceWorld.BuyOffer(Epoch, offer.m_id, offer.m_cost), "offer", default)) _coop.Notice("Buying it through the host…");
-        else _coop.Notice("Not connected to the host.");
+        else _coop.Refuse("Request", "Not connected to the host.");
     }
 
     /// <summary>Guest accepted a share offer.</summary>
     internal void RequestShares(int offer, int shares, int cost)
     {
-        if (!Active) { _coop.Notice("Shares aren't shared yet; try again in a moment."); return; }
-        if (!Send(CommerceWorld.BuyShares(Epoch, offer, shares, cost), "shares", default)) _coop.Notice("Not connected to the host.");
+        if (!Active) { _coop.Notice("Shares aren't shared yet; try again in a moment.", HudKind.Refused); return; }
+        if (!Send(CommerceWorld.BuyShares(Epoch, offer, shares, cost), "shares", default)) _coop.Refuse("Request", "Not connected to the host.");
     }
 
     /// <summary>Either player set a shop-front PC's sale price (its game already shows it).</summary>
@@ -516,7 +516,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     public void BoughtOffer(in MutationContext ctx, string offer, int cost)
     {
-        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Bought it (${cost}).");
+        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Bought it (${cost}).", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         try
         {
@@ -532,7 +532,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     public void BoughtShares(in MutationContext ctx, int offer, int shares, int cost)
     {
-        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Bought {shares} share(s).");
+        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Bought {shares} share(s).", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         try
         {
@@ -578,9 +578,9 @@ internal sealed class NativeCommerce : ICommerceNative
     /// <summary>Guest accepted the delivery box (phase 16c): the host's game collects it.</summary>
     internal void RequestCollect()
     {
-        if (!Active) { _coop.Notice("Deliveries aren't shared yet; try again in a moment."); return; }
+        if (!Active) { _coop.Notice("Deliveries aren't shared yet; try again in a moment.", HudKind.Refused); return; }
         if (_pending.Values.Any(p => p.What == "collect")) return;
-        if (!Send(CommerceWorld.Collect(Epoch), "collect", default)) _coop.Notice("Not connected to the host.");
+        if (!Send(CommerceWorld.Collect(Epoch), "collect", default)) _coop.Refuse("Request", "Not connected to the host.");
     }
 
     // ---------------- host checks ----------------
@@ -658,7 +658,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     public void Ordered(in MutationContext ctx, ShopOrder order, IReadOnlyList<byte[]> lines)
     {
-        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Order placed (${order.Total}).");
+        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice($"Order placed (${order.Total}).", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         try
         {
@@ -721,7 +721,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     public void Collected(in MutationContext ctx)
     {
-        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice("Deliveries collected.");
+        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice("Deliveries collected.", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         try
         {
@@ -734,7 +734,7 @@ internal sealed class NativeCommerce : ICommerceNative
 
     public void Sold(in MutationContext ctx, IReadOnlyList<ulong> items)
     {
-        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice(items.Count == 1 ? "Sold." : $"Sold {items.Count} items.");
+        if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op)) _coop.Notice(items.Count == 1 ? "Sold." : $"Sold {items.Count} items.", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         try { NativeCareer.Current?.SellOwned(items); }
         catch (Exception e) { _coop.ProjectionFailed("The client's sale could not be made", e); }

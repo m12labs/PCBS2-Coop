@@ -7,6 +7,7 @@ using PCBS2Coop.Network;
 var t = new Checker();
 IdentityTests.Run(t);
 WorldNameTests.Run(t);
+HudTests.Run(t);
 ObjectWorldTests.Run(t);
 ActivityTests.Run(t);
 AssemblyResourceTests.Run(t);

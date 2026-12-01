@@ -436,21 +436,21 @@ internal sealed partial class NativeJobs : IJobNative
         if (job == null || job.m_status != Job.Status.FINISHED) return true;
         var fact = Handler.Job(job.m_id);
         if (fact == null || fact.State == JobState.Finished) return true;
-        _coop.Notice("The host's game doesn't show that job as finished yet. Check the job's objectives on the host's PC, or try again in a moment.");
+        _coop.Notice("The host's game doesn't show that job as finished yet. Try again in a moment.", HudKind.Refused);
         Plugin.Logger.LogInfo($"[jobs] job {job.m_id} is finished here but {fact.State} on the host's game; collect waits.");
         return false;
     }
 
     internal void Request(JobAct act, Job job, int value)
     {
-        if (!Active) { _coop.Notice("Jobs aren't shared yet; try again in a moment."); return; }
-        if (_pending.Values.Any(p => p.Job == job.m_id)) { _coop.Notice("Still waiting for the host about that job."); return; }
-        if (Handler.Job(job.m_id) == null) { _coop.Notice("The host doesn't have that job (yet); try again in a moment."); return; }
+        if (!Active) { _coop.Notice("Jobs aren't shared yet; try again in a moment.", HudKind.Refused); return; }
+        if (_pending.Values.Any(p => p.Job == job.m_id)) { _coop.Notice("Still waiting for the host about that job.", HudKind.Refused); return; }
+        if (Handler.Job(job.m_id) == null) { _coop.Notice("The host doesn't have that job (yet); try again in a moment.", HudKind.Refused); return; }
         var payload = JobWorld.Act(Epoch, act, job.m_id, value);
         _sending = (act, job.m_id);
         try
         {
-            if (!_world.Submit(CommandTypes.Jobs, payload, out var op)) { _coop.Notice("Not connected to the host."); return; }
+            if (!_world.Submit(CommandTypes.Jobs, payload, out var op)) { _coop.Refuse("Request", "Not connected to the host."); return; }
             if (_world.Local != ActorSlot.Host) _pending[op] = (act, job.m_id, Time.realtimeSinceStartup);
         }
         finally { _sending = null; }
@@ -462,16 +462,16 @@ internal sealed partial class NativeJobs : IJobNative
     /// <summary>Guest: ask the host to run this e-mail's button (pay the bill, order the renovation).</summary>
     internal void RequestMail(Email mail)
     {
-        if (!Active) { _coop.Notice("The inbox isn't shared yet; try again in a moment."); return; }
+        if (!Active) { _coop.Notice("The inbox isn't shared yet; try again in a moment.", HudKind.Refused); return; }
         var d = Data;
         var fact = d == null ? null : MailOf(mail, d);
         if (fact == null) return;
-        if (_mailPending.Values.Any(p => p.Mail == fact)) { _coop.Notice("Still waiting for the host about that e-mail."); return; }
-        if (!Handler.Mails.Contains(fact)) { _coop.Notice("The host's inbox doesn't show that e-mail like this; try again in a moment."); return; }
+        if (_mailPending.Values.Any(p => p.Mail == fact)) { _coop.Notice("Still waiting for the host about that e-mail.", HudKind.Refused); return; }
+        if (!Handler.Mails.Contains(fact)) { _coop.Notice("The host's inbox doesn't show that e-mail like this; try again in a moment.", HudKind.Refused); return; }
         _mailSending = fact;
         try
         {
-            if (!_world.Submit(CommandTypes.Jobs, JobWorld.Mail(Epoch, fact), out var op)) { _coop.Notice("Not connected to the host."); return; }
+            if (!_world.Submit(CommandTypes.Jobs, JobWorld.Mail(Epoch, fact), out var op)) { _coop.Refuse("Request", "Not connected to the host."); return; }
             if (_world.Local != ActorSlot.Host) _mailPending[op] = (fact, Time.realtimeSinceStartup);
         }
         finally { _mailSending = null; }
@@ -485,7 +485,7 @@ internal sealed partial class NativeJobs : IJobNative
         var d = Data;
         if (d == null || MailOf(mail, d) is not { } fact) return true;
         if (!Handler.MailActed(fact) && !_mailForGuest.Contains(fact)) return true;
-        _coop.Notice("The other player is already handling that e-mail.");
+        _coop.Refuse("E-mail", "The other player is already handling that e-mail.");
         return false;
     }
 
@@ -526,7 +526,7 @@ internal sealed partial class NativeJobs : IJobNative
         else if (op.Actor == _world.Local && _mailSending != null) refused = _mailSending;
         if (refused != null)
         {
-            _coop.Notice($"The host couldn't {MailVerb(refused.Kind)}: {text}");
+            _coop.Refuse("E-mail (" + MailVerb(refused.Kind) + ")", text);
             Plugin.Logger.LogInfo($"[jobs] the {refused.Kind} e-mail action was refused: {text}");
             return;
         }
@@ -535,7 +535,7 @@ internal sealed partial class NativeJobs : IJobNative
             if (op.Actor != _world.Local || _sending is not { } s) return;
             p = (s.Act, s.Job, 0);
         }
-        _coop.Notice($"The host couldn't {Verb(p.Act)} that job: {text}");
+        _coop.Refuse("Job (" + Verb(p.Act) + ")", text);
         Plugin.Logger.LogInfo($"[jobs] {p.Act} of job {p.Job} refused: {text}");
     }
 
@@ -548,7 +548,7 @@ internal sealed partial class NativeJobs : IJobNative
         if (Handler.Acted.Contains(job.m_id) || _forGuest.Any(x => x.Job == job.m_id)) why = "The other player is already handling that job.";
         else if (act != JobAct.Accept) why = JobPcBusy(job);
         if (why == null) return true;
-        _coop.Notice(why);
+        _coop.Refuse("Job", why);
         Plugin.Logger.LogInfo($"[jobs] the host's own {act} of job {job.m_id} waits: {why}");
         return false;
     }
@@ -745,7 +745,7 @@ internal sealed partial class NativeJobs : IJobNative
     public void Acted(in MutationContext ctx, JobAct act, int job, int value)
     {
         if (ctx.FromLocalPlayer && _pending.Remove(ctx.Op))
-            _coop.Notice(act switch { JobAct.Accept => "Job accepted.", JobAct.Collect => "Payment collected.", JobAct.Quit => "Job quit.", _ => "Job turned down." });
+            _coop.Notice(act switch { JobAct.Accept => "Job accepted.", JobAct.Collect => "Payment collected.", JobAct.Quit => "Job quit.", _ => "Job turned down." }, HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         // Run outside command apply: the game's job code reaches paths that share their own changes.
         _forGuest.Enqueue((act, job, value));
@@ -754,7 +754,7 @@ internal sealed partial class NativeJobs : IJobNative
     public void MailActed(in MutationContext ctx, MailFact mail)
     {
         if (ctx.FromLocalPlayer && _mailPending.Remove(ctx.Op))
-            _coop.Notice(mail.Kind == MailKind.Renovation ? "Shop renovation ordered: it happens at the end of the day." : "Bill paid.");
+            _coop.Notice(mail.Kind == MailKind.Renovation ? "Shop renovation ordered: it happens at the end of the day." : "Bill paid.", HudKind.Done);
         if (_world.Local != ActorSlot.Host || ctx.Op.Actor == ActorSlot.Host) return;
         _mailForGuest.Enqueue(mail);
     }

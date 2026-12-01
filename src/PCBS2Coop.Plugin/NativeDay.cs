@@ -56,11 +56,11 @@ internal sealed class NativeDay : IDayNative
     /// <summary>Guest: its End Day (or Skip Work) marks it ready instead of ending the day.</summary>
     internal void GuestPressed(bool skip)
     {
-        if (!Active) { _coop.Notice("The shared day isn't ready on this game yet; try again in a moment."); return; }
+        if (!Active) { _coop.Notice("The shared day isn't ready on this game yet; try again in a moment.", HudKind.Refused); return; }
         var day = Today;
         if (Handler.GuestReady(day)) { _coop.Notice("You're ready to end the day. The host ends it."); return; }
-        if (_pending != null) { _coop.Notice("Still waiting for the host."); return; }
-        if (!_world.Submit(CommandTypes.Day, DayWorld.Ready(Epoch, day), out var op)) { _coop.Notice("Not connected to the host."); return; }
+        if (_pending != null) { _coop.Notice("Still waiting for the host.", HudKind.Refused); return; }
+        if (!_world.Submit(CommandTypes.Day, DayWorld.Ready(Epoch, day), out var op)) { _coop.Refuse("Request", "Not connected to the host."); return; }
         _pending = op; _pendingAt = Time.realtimeSinceStartup;
         Plugin.Logger.LogInfo($"[day] asked to be ready to end day {day} ({(skip ? "Skip Work" : "End Day")}).");
     }
@@ -71,11 +71,14 @@ internal sealed class NativeDay : IDayNative
         _pending = null;
         const string prefix = "day: ";
         if (text.StartsWith(prefix, StringComparison.Ordinal)) text = text[prefix.Length..];
-        _coop.Notice("You can't be ready to end the day yet: " + text);
+        _coop.Refuse("Ready to end the day", text);
         Plugin.Logger.LogInfo("[day] the ready mark was refused: " + text);
     }
 
     // ---------------- host ----------------
+
+    /// <summary>Host: the guest marked itself ready to end today (the HUD asks until the day ends).</summary>
+    internal bool ClientWaits => Handler.Bound && Handler.HasReady && !_coop.DayEnding && Handler.GuestReady(Today);
 
     private bool GuestInWorld => _coop.Session.IsJoined && _coop.Session.GuestState == GuestState.InWorld && _coop.Activity.Get(ActorSlot.Guest) != null;
 
@@ -128,7 +131,6 @@ internal sealed class NativeDay : IDayNative
             if (day.HasValue)
             {
                 _coop.AddChat("Client is ready to end the day.");
-                _coop.Notice("Client is ready to end the day. Press End Day to end it.");
             }
             else if (byChange) _coop.AddChat("Client started something and is no longer ready to end the day.");
             Plugin.Logger.LogInfo($"[day] the client's ready mark is now {(day.HasValue ? "day " + day : "off")}.");
@@ -140,6 +142,6 @@ internal sealed class NativeDay : IDayNative
             _coop.Notice("You're ready to end the day. The host ends it.");
             _coop.AddChat("You're ready to end the day; waiting for the host.");
         }
-        else if (byChange) _coop.Notice("You started something, so you're no longer ready to end the day. Press End Day again when you're done.");
+        else if (byChange) _coop.Notice("You're no longer ready to end the day. Press End Day again when you're done.", HudKind.Refused);
     }
 }

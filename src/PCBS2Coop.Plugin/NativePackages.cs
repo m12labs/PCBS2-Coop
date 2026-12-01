@@ -282,8 +282,8 @@ internal sealed class NativePackages : IPackageNative
 
     private bool Ready()
     {
-        if (!Active) { _coop.Notice("Packages aren't shared yet; try again in a moment."); return false; }
-        if (_pending.Count > 0) { _coop.Notice("Wait a moment: your last package or note action is on its way to the host."); return false; }
+        if (!Active) { _coop.Notice("Packages aren't shared yet; try again in a moment.", HudKind.Refused); return false; }
+        if (_pending.Count > 0) { _coop.Notice("Wait a moment: your last package or note action is on its way to the host.", HudKind.Refused); return false; }
         return true;
     }
 
@@ -293,7 +293,7 @@ internal sealed class NativePackages : IPackageNative
         _sending = (what, here);
         try
         {
-            if (!_world.Submit(CommandTypes.Packages, payload, out var op)) { _coop.Notice("Not connected to the host."); return; }
+            if (!_world.Submit(CommandTypes.Packages, payload, out var op)) { _coop.Refuse("Request", "Not connected to the host."); return; }
             if (_world.Local != ActorSlot.Host) _pending[op] = (what, here, Time.realtimeSinceStartup);
         }
         finally { _sending = null; }
@@ -302,7 +302,7 @@ internal sealed class NativePackages : IPackageNative
     private void OnRejected(OperationId op, RejectReason reason, string text)
     {
         if (!_pending.Remove(op, out var p) && (op.Actor != _world.Local || _sending == null)) return;
-        _coop.Notice("The host refused that: " + text.Replace(Handler.Name + ": ", ""));
+        _coop.Refuse("Package action", text);
         _dirty = true;
     }
 
@@ -315,7 +315,7 @@ internal sealed class NativePackages : IPackageNative
     internal void RequestPack(PartInstance part)
     {
         var id = NativeCareer.Current?.IdForUse(part) ?? 0;
-        if (id == 0) { _coop.Notice("That part isn't in the shared inventory yet; try again in a moment."); return; }
+        if (id == 0) { _coop.Notice("That part isn't in the shared inventory yet; try again in a moment.", HudKind.Refused); return; }
         Ask(PackageWorld.Pack(Epoch, id), "packing", () => NativeCareer.Current?.PackExact(id, exact =>
         {
             var wc = Workshop;
@@ -334,7 +334,7 @@ internal sealed class NativePackages : IPackageNative
     internal void RequestNoteTake(PostIt note)
     {
         var slot = NoteSlots().FirstOrDefault(s => s.Value.GetPostIt() == note);
-        if (slot.Value == null) { _coop.Notice("Notes on packages aren't shared in co-op; pick up the package instead."); return; }
+        if (slot.Value == null) { _coop.Notice("Notes on packages aren't shared in co-op; pick up the package instead.", HudKind.Refused); return; }
         Ask(PackageWorld.NoteTake(Epoch, slot.Key), "note pickup", () => Workshop.PickUpPostIt(note));
     }
 
@@ -344,7 +344,7 @@ internal sealed class NativePackages : IPackageNative
     internal void RequestNoteDrop(BenchSlot bench)
     {
         var slot = bench?.m_casePostItSlot;
-        if (slot == null) { _coop.Notice("That bench has no note slot."); return; }
+        if (slot == null) { _coop.Notice("That bench has no note slot.", HudKind.Refused); return; }
         Ask(PackageWorld.NoteDrop(Epoch, NoteKey(slot)), "note drop", () => Workshop.DropPostIt(bench));
     }
 

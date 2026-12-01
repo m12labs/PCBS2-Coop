@@ -107,7 +107,7 @@ internal sealed partial class NativeComponentEdits : IEditNative
     /// <summary>An edit claim this game's model holds for an edit in progress (activity must not release it).</summary>
     internal bool Holds(OperationId token) => Handler.Find(token) != null;
     private static State CurrentState => GameController.Get()?.GetCurrentState();
-    private void Refuse(string why) => _coop.Notice("Refused: " + why.Replace(Handler.Name + ": ", ""));
+    private void Refuse(string why) => _coop.Refuse("Edit", why);
 
     private static int InventoryCount(string sku)
     {

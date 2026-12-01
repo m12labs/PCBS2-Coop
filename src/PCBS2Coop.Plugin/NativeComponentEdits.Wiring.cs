@@ -530,7 +530,7 @@ internal sealed partial class NativeComponentEdits
     private static bool WireBypass => NativeProjection.Active || !NativePcLifecycle.InCoopWorkshop;
     private static bool NotReady()
     {
-        CoopController.Instance?.Notice("Refused: the shared world isn't ready on this game yet.");
+        CoopController.Instance?.Refuse("Edit", "The shared world isn't ready on this game yet.");
         return false;
     }
 

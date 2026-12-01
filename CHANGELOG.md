@@ -4,6 +4,16 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.113 (December 1, 2026)
+
+- New co-op HUD ([design](docs/hud-redesign.md)). The line at the top is gone. A small chip in the top left corner shows the other player or what the game waits for, with a red "!" once this mod logged an error (also while in sync) and a yellow triangle while this game is out of sync. No message covers them.
+- "The other player is changing this" now shows under the crosshair, says who does what ("Client is installing a part here") and fades. It never stacks.
+- Other messages show at the bottom centre, one at a time, with an icon for what they are. Refusals are short; the whole reason is in the log.
+- Hold F6 for the details: connection, ping, errors this session, warnings such as the install ID (no longer on screen all the time) and the latest messages.
+- F8 asks to sync both games: a second F8 confirms, F9 cancels, and the host answers the client's request with the same keys. `/sync`, `/yes` and `/no` still work. That request and "Client is ready to end the day" stay on screen until answered.
+- The chat moved up, off the game's controls, and scales with the window.
+- Game run on 0.112: the pickup fix works. Game run on 0.113: the owner says the new HUD looks good; chip, sync and a clean start ran on both games. The messages under the crosshair and the other checks are in needs_testing.md.
+
 ## 0.112 (November 30, 2026)
 
 - Fixes the host going out of sync when it picked up a PC with a USB device in it (the first virus job). A pickup returns the device to the inventory and the game removes it at the end of the frame; the mod compared the PC earlier in that same frame.

@@ -124,7 +124,7 @@ internal sealed class NativePcTransfers : IPcTransferNative
         Refuse(request.What, text);
     }
 
-    private void Refuse(string what, string why) => _coop.Notice($"{what} refused: {why.Replace(Handler.Name + ": ", "")}");
+    private void Refuse(string what, string why) => _coop.Refuse(what, why);
     private Request LocalRequest(in MutationContext ctx) => !ctx.FromLocalPlayer ? null : _submitting ?? _pending.GetValueOrDefault(ctx.Op);
 
     // ---------------- departure recovery (host) ----------------
@@ -278,7 +278,7 @@ internal sealed class NativePcTransfers : IPcTransferNative
 
     private static NativePcTransfers Current => CoopController.Instance?.Transfers;
     private static bool Intercepting => !NativeProjection.Active && NativePcLifecycle.InCoopWorkshop;
-    private static void NotReady(string what) => CoopController.Instance?.Notice($"{what} refused: the shared world isn't ready on this game yet.");
+    private static void NotReady(string what) => CoopController.Instance?.Refuse(what, "The shared world isn't ready on this game yet.");
 
     /// <summary>Bench pickups (the ordinary pick up / pick up case actions).</summary>
     [HarmonyPatch(typeof(BenchSlot), nameof(BenchSlot.OnPickupPC))]
@@ -314,7 +314,7 @@ internal sealed class NativePcTransfers : IPcTransferNative
                 var bench = __instance.__4__this?.Slot;
                 if (bench == null || bench.GetCaseInSlot() == null) return true;
                 // Phase 9: not while the other player uses that tool table.
-                if (CoopController.Instance?.ToolBenches?.BusyTable(__instance.__4__this) is { } busy) { CoopController.Instance.Notice(busy); return false; }
+                if (CoopController.Instance?.ToolBenches?.BusyTable(__instance.__4__this) is { } busy) { CoopController.Instance.Refuse("Tool table", busy); return false; }
                 if (Current == null) NotReady("Pickup"); else Current.RequestPickup(bench);
             }
             catch (Exception e) { Plugin.Logger.LogError("[objects] tool bench pickup request failed: " + e); }
@@ -332,7 +332,7 @@ internal sealed class NativePcTransfers : IPcTransferNative
             try
             {
                 if (slot == null || __instance.GetCarriedCase() == null) return true;
-                if (CoopController.Instance?.ToolBenches?.BusyBench(slot) is { } busy) { CoopController.Instance.Notice(busy); return false; }
+                if (CoopController.Instance?.ToolBenches?.BusyBench(slot) is { } busy) { CoopController.Instance.Refuse("Tool table", busy); return false; }
                 if (Current == null) NotReady("Drop"); else Current.RequestDrop(slot);
             }
             catch (Exception e) { Plugin.Logger.LogError("[objects] drop request failed: " + e); }

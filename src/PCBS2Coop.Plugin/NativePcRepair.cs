@@ -12,7 +12,7 @@ namespace PCBS2Coop;
 /// longer matches and is reloaded the same way.</summary>
 internal sealed class NativePcRepair : IPcRepairNative
 {
-    internal const string Message = "PC reloaded to avoid a desync. Please report if this keeps happening.";
+    internal const string Message = "PC reloaded to avoid a desync. Please report it if this keeps happening.";
     private const float RequestTimeout = 45f, ReloadTimeout = 60f, Quiet = 1.5f, PowerDelay = 3f;
     /// <summary>A PC that fails again this soon after its reload from the host's record isn't reloaded again: the
     /// host's record itself doesn't match here (0.68, game run November 10: a reload every second until the game closed).</summary>

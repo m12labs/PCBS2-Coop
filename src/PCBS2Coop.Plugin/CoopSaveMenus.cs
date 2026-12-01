@@ -1,4 +1,5 @@
 using HarmonyLib;
+using PCBS2Coop.Network;
 
 namespace PCBS2Coop;
 
@@ -24,18 +25,18 @@ internal sealed partial class CoopController
     /// load may run (only outside co-op).</summary>
     internal bool OnPauseMenuLoad(string saveName)
     {
-        if (GuestInWorld) { Notice(GuestSaveRefusal); return false; }
+        if (GuestInWorld) { Notice(GuestSaveRefusal, HudKind.Refused); return false; }
         if (CoopSaves.Current != CoopSaves.Mode.Host) return true;
-        if (StartWorldSwitch(saveName) is { } why) Notice($"Can't load that world now: {why}.");
+        if (StartWorldSwitch(saveName) is { } why) Notice($"Can't load that world now: {why}.", HudKind.Refused);
         return false;
     }
 
     /// <summary>Free Build Options' Reset. Returns whether the game's own reset may run (only outside co-op).</summary>
     internal bool OnFreeBuildReset()
     {
-        if (GuestInWorld) { Notice("Only the host can reset the co-op world."); return false; }
+        if (GuestInWorld) { Notice("Only the host can reset the co-op world.", HudKind.Refused); return false; }
         if (CoopSaves.Current != CoopSaves.Mode.Host || !CoopRunner.InWorkshop) return true;
-        if (StartWorldSwitch(null) is { } why) Notice($"Can't reset the world now: {why}.");
+        if (StartWorldSwitch(null) is { } why) Notice($"Can't reset the world now: {why}.", HudKind.Refused);
         return false;
     }
 
@@ -67,7 +68,7 @@ internal sealed partial class CoopController
         private static bool Prefix()
         {
             if (!GuestInWorld) return true;
-            Instance?.Notice(GuestSaveRefusal);
+            Instance?.Notice(GuestSaveRefusal, HudKind.Refused);
             return false;
         }
     }

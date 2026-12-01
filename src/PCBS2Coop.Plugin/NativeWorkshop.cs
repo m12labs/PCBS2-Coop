@@ -81,7 +81,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
         if (_claiming || op == _claimOp)
         {
             _decorating = _closing = false;
-            _coop.Notice(why);
+            _coop.Refuse("Decorating", why);
             DeferAppClose();
         }
         else ContentRejected(op, why);
@@ -147,7 +147,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
         if (!Active) return false;
         if (Handler.DecorBusy(_world.Local) is { } busy)
         {
-            _coop.Notice(busy);
+            _coop.Refuse("Decorating", busy);
             return false;
         }
         if (Epoch is not { } epoch) return false;
@@ -158,7 +158,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
         try
         {
             if (!_world.Submit(CommandTypes.Workshop, WorkshopWorld.Decorate(epoch, true), out _claimOp))
-            { _decorating = false; _coop.Notice("Decorating isn't shared: not connected to the host's world."); return false; }
+            { _decorating = false; _coop.Refuse("Decorating", "Not connected to the host's world."); return false; }
         }
         finally { _claiming = false; }
         if (_decorating) Plugin.Logger.LogInfo($"[workshop] decorating ({_baseline.Count} decoration(s) at the start).");
@@ -256,7 +256,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
                 var part = changed.Skip(i).Take(WorkshopWorld.MaxDecorItems).ToList();
                 var last = i + WorkshopWorld.MaxDecorItems >= changed.Count;
                 if (!_world.Submit(CommandTypes.Workshop, WorkshopWorld.Decor(epoch, part, last && lightChanged ? light : null), out _))
-                { _coop.Notice("Decorating not shared: not connected to the host's world."); return; }
+                { _coop.Refuse("Decorating", "Not connected to the host's world."); return; }
             }
             _baseline = Keyed(now); _baselineLight = light;
             _localRoomChanged |= changed.Count > 0;
@@ -270,7 +270,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
         if (ctx.FromLocalPlayer) return;
         Plugin.Logger.LogInfo($"[workshop] the other player {(on ? "started" : "finished")} decorating.");
         // This player's app may have opened while the claim was on its way: the host gave decorating to the other player.
-        if (on && _decorating && !_closing) { _decorating = false; _coop.Notice(WorkshopWorld.Busy); DeferAppClose(); }
+        if (on && _decorating && !_closing) { _decorating = false; _coop.Refuse("Decorating", WorkshopWorld.Busy); DeferAppClose(); }
     }
 
     public void Decorated(in MutationContext ctx, IReadOnlyList<DecorItem> items, RoomLight? light)
@@ -547,7 +547,7 @@ internal sealed partial class NativeWorkshop : IWorkshopNative
             if (Bypass || NativeProjection.Active) return true;
             var me = Current;
             if (me == null || !me.Active || me.Handler.DecorBusy(me._world.Local) is not { } busy) return true;
-            me._coop.Notice(busy);
+            me._coop.Refuse("Decorating", busy);
             return false;
         }
     }

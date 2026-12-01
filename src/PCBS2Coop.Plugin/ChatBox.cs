@@ -7,14 +7,13 @@ using Object = UnityEngine.Object;
 namespace PCBS2Coop;
 
 /// <summary>
-/// The co-op chat box and out-of-sync marker (task 3h, owner decisions October 26, 2026).
+/// The co-op chat box (task 3h, owner decisions October 26, 2026).
 /// <list type="bullet">
 /// <item>Enter in the workshop opens a one-line input at the bottom left; Enter sends, Escape cancels. Lines starting with
 /// "/" are commands (<see cref="CoopController.SubmitChat"/>).</item>
 /// <item>Recent lines show above it for a few seconds; all recent lines show while typing.</item>
 /// <item>While typing, the game's own controls are paused by disabling Rewired's keyboard and mouse controllers
 /// (the game reads every action through Rewired); they come back once the keys are released.</item>
-/// <item>A small red marker in the top-right corner shows while this game is out of sync.</item>
 /// </list>
 /// </summary>
 internal sealed class ChatBox
@@ -24,7 +23,7 @@ internal sealed class ChatBox
 
     private readonly CoopController _coop;
     private GameObject _root;
-    private TextMeshProUGUI _log, _marker;
+    private TextMeshProUGUI _log;
     private TMP_InputField _input;
     private bool _open, _openNextFrame, _submitted, _paused;
     private int _openedFrame, _refocus, _closedFrame = -10;
@@ -36,7 +35,6 @@ internal sealed class ChatBox
 
     /// <summary>The chat input has focus (game controls are paused).</summary>
     public bool Typing => _open || _openNextFrame;
-    public bool MarkerShown => _marker != null && _marker.gameObject.activeSelf;
 
     public void Update(bool inWorkshop)
     {
@@ -53,7 +51,6 @@ internal sealed class ChatBox
         else if (_open) KeepFocus();
         if (!_open && !_openNextFrame) Resume();
 
-        _marker.gameObject.SetActive(running && inWorkshop && _coop.OutOfSync != null);
         RenderLog(running);
     }
 
@@ -71,23 +68,19 @@ internal sealed class ChatBox
         var canvas = _root.AddComponent<Canvas>();
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 5001;
+        CoopHud.Scale(_root);
         _root.AddComponent<GraphicRaycaster>();
 
-        _log = Ui.NewText("Log", _root.transform, style, "", 20, TextAlignmentOptions.BottomLeft);
-        Corner(_log.rectTransform, new Vector2(0, 0), new Vector2(16, 72), new Vector2(980, 420));
+        // Above the game's own bottom left corner: its tutorial text and its controls.
+        _log = Ui.NewText("Log", _root.transform, style, "", 25, TextAlignmentOptions.BottomLeft);
+        Corner(_log.rectTransform, new Vector2(0, 0), new Vector2(24, 326), new Vector2(900, 480));
         _log.enableWordWrapping = true;
         _log.richText = false;
         _log.color = Color.white;
         _log.outlineWidth = 0.2f; _log.outlineColor = Color.black;
 
-        _marker = Ui.NewText("Out of sync", _root.transform, style, "OUT OF SYNC · press Enter, type /sync", 20, TextAlignmentOptions.TopRight);
-        Corner(_marker.rectTransform, new Vector2(1, 1), new Vector2(-16, -52), new Vector2(560, 32)); // below the status line
-        _marker.color = new Color(1f, 0.32f, 0.28f);
-        _marker.outlineWidth = 0.25f; _marker.outlineColor = Color.black;
-        _marker.gameObject.SetActive(false);
-
-        _input = Ui.NewInput("Input", _root.transform, style, "Message, or /help", 20);
-        Corner((RectTransform)_input.transform, new Vector2(0, 0), new Vector2(16, 20), new Vector2(980, 44));
+        _input = Ui.NewInput("Input", _root.transform, style, "Message, or /help", 25);
+        Corner((RectTransform)_input.transform, new Vector2(0, 0), new Vector2(24, 260), new Vector2(900, 54));
         _input.characterLimit = Network.ChatLine.MaxLength;
         _input.onSubmit.AddListener((UnityEngine.Events.UnityAction<string>)(Action<string>)(text => Ui.Safe(() => Submit(text))));
         _input.gameObject.SetActive(false);

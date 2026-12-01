@@ -18,8 +18,8 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 | Joining | **Epic join codes** or **Direct IP** |
 | Epic Games invites | Optional overlay integration, pending in-game verification |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **977 passed** for version 0.104 |
-| Development version | **[0.104](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
+| Automated checks | **1,027 passed** for version 0.113 |
+| Development version | **[0.113](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
 | Platform | **Epic Games Launcher · Windows x64** |
 
 Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we’d welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
@@ -36,7 +36,7 @@ Free Build highlights below; see the **[full sync tracker](docs/sync-progress.md
 | Workshop | Decorator, wallpapers and PC imports |
 | Sessions and players | Late join, Rejoin, saves, backups, animated avatars with solid player colours, chat and `/sync` |
 
-**Career is experimental.** The source includes hosting, saves, shared progression and inventory, shopping, deliveries, PC Bay and jobs with a shared inbox. Two local game instances verified a single payout for the first virus job, removal of the returned PC, a save restored after restarting, and the guest’s return via the visible **Rejoin** button. Showcase jobs, End Day and multi-day sessions across two machines still need testing. [Career checklist](docs/career-testing.md)
+**Career is experimental.** The source includes hosting, saves, shared progression and inventory, shopping, deliveries, PC Bay and jobs with a shared inbox. Two local game instances verified a single payout for the first virus job, removal of the returned PC, a save restored after restarting, and the guest’s return via the visible **Rejoin** button. The opening tutorial’s pointers, cards and e-mail screens, and picking up the first virus job’s PC, also ran on two local instances. Showcase jobs, End Day and multi-day sessions across two machines still need testing. [Career checklist](docs/career-testing.md)
 
 ## Installation
 
@@ -93,7 +93,7 @@ To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or
 Launch PCBS2 through Epic Games Launcher, then open `<GameDir>\BepInEx\LogOutput.log` and look for:
 
 ```text
-[Info   :PCBS2 Coop] PCBS2 Coop 0.104 loaded.
+[Info   :PCBS2 Coop] PCBS2 Coop 0.113 loaded.
 ```
 
 The main menu also gains a **Co-op** entry above Options, and a GitHub icon with the mod version in the bottom row.
@@ -129,7 +129,7 @@ The host saves on an interval (Co-op Options, default 5 minutes), on Exit and fr
 
 **Diagnostics for bug reports.** Release downloads don't include `PCBS2Coop.Diagnostics.dll`; development builds install it. If you're asked for diagnostics, put that file in `<GameDir>\BepInEx\plugins\PCBS2Coop` next to the `PCBS2Coop.dll` from the same build. Press **F1** on the main menu or in the workshop to open a live panel (the game keeps running). **F2** saves a zip to `<GameDir>\BepInEx\PCBS2Coop-diag\reports` with the logs, the mod's settings, the session and world state and the current co-op save. **F4** opens that folder. IP addresses, Steam and Epic IDs, player IDs and your Windows user name are masked in the text files; save files go in unchanged. Nothing is uploaded. For a problem between two games, both players save a zip. Checked in game on the main menu (panel, census and zip); use in the workshop is not checked yet.
 
-**Chat and /sync.** Press **Enter** in the workshop to type, **Enter** again to send and **Esc** to cancel; the game ignores your keys while you type. If a game can't show a change, a red **OUT OF SYNC** marker appears in its top-right corner. Type `/sync` to fix it: the host saves the world and both games reload it, which takes a short loading screen. A guest's `/sync` asks the host first; the host answers with `/yes` or `/no`. A PC the guest is carrying goes to the storage cupboard during the reload. `/help` lists the commands.
+**Chat and /sync.** Press **Enter** in the workshop to type, **Enter** again to send and **Esc** to cancel; the game ignores your keys while you type. If a game can't show a change, its chip (top left) says **Out of sync** with a yellow triangle. Press **F8** twice or type `/sync` to fix it: the host saves the world and both games reload it, which takes a short loading screen. A guest's `/sync` asks the host first; the host answers with **F8** or **F9** (or `/yes`, `/no`). A red **!** in the chip means the mod logged an error; hold **F6** for details. A PC the guest is carrying goes to the storage cupboard during the reload. `/help` lists the commands.
 
 ## Development and testing
 

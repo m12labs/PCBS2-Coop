@@ -1,5 +1,9 @@
 # PCBS2 Co-op synchronization progress
 
+**December 1, 2026 — co-op HUD, version 0.113.** The line at the top became a corner chip with error and out-of-sync icons, messages name who is busy with what, and F6/F8/F9 show details and sync. [Design](hud-redesign.md). Run on two local games: the chip, a clean start and a host sync. The line under the crosshair and the other messages are not seen in game yet. All 1,027 automated checks passed.
+
+**November 30, 2026 — Career tutorial fixes, versions 0.105–0.112.** Checked in two local games: a world saved during the intro, the GPU step and its pointer, shared tutorial cards, leaving the workbench, the guest's e-mail lists, tutorial locks on the desktop, and picking up a PC with a USB device in it. The 0.105 USB port fix is not run in game. Details are in [CHANGELOG.md](../CHANGELOG.md).
+
 **November 29, 2026 — one version and a save format, version 0.104 (not run in game).** The mod version is the only version for joining; per-feature version markers were removed. Co-op saves have their own save format (1). Co-op worlds from 0.103 and earlier are refused with a reason; start a new world. Version history is in [CHANGELOG.md](../CHANGELOG.md). All 977 automated checks passed.
 
 **November 29, 2026 — performance and Epic join codes, version 0.103.** Power restoration skips repeated native bench and cable searches when a PC needs no work. A same-PC two-instance Free Build retest with name tags had a median of about 144 FPS on 0.101, up from 45–46 FPS on 0.100. Epic Device ID sign-in and lobby creation passed on the Epic install. A second-PC join, world snapshot load, and forced-relay run remain playtest targets. The optional Epic Friends overlay still needs in-game verification. All 964 automated checks passed.

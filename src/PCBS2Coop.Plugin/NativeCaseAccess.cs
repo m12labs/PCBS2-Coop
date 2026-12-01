@@ -135,7 +135,7 @@ internal sealed class NativeCaseAccess : IPanelNative
         Refuse(text);
     }
 
-    private void Refuse(string why) => _coop.Notice("Refused: " + why.Replace(Handler.Name + ": ", ""));
+    private void Refuse(string why) => _coop.Refuse("Panel", why);
 
     // ---------------- IPanelNative ----------------
 
@@ -413,7 +413,7 @@ internal sealed class NativeCaseAccess : IPanelNative
     private static bool Bypass => NativeProjection.Active || !NativePcLifecycle.InCoopWorkshop;
     private static bool NotReady()
     {
-        CoopController.Instance?.Notice("Refused: the shared world isn't ready on this game yet.");
+        CoopController.Instance?.Refuse("Edit", "The shared world isn't ready on this game yet.");
         return false;
     }
     private static IEnumerable<System.Reflection.MethodBase> Once(params System.Reflection.MethodBase[] methods)

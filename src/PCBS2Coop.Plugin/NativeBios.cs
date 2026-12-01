@@ -23,7 +23,7 @@ internal sealed class NativeBios : IBiosNative
         world.Rejected += (OperationId op, RejectReason reason, string text) =>
         {
             if (_pending.Remove(op) || (_submitting && op.Actor == world.Local))
-                _coop.Notice("BIOS refused: " + text.Replace(Handler.Name + ": ", ""));
+                _coop.Refuse("BIOS change", text);
         };
         world.GenerationStarted += (uint generation, string reason) => { _pending.Clear(); _deferred.Clear(); };
     }
@@ -90,12 +90,12 @@ internal sealed class NativeBios : IBiosNative
 
     internal bool Request(Bios bios, bool reset)
     {
-        if (!Active) { _coop.Notice("BIOS refused: the shared world is not ready."); return false; }
+        if (!Active) { _coop.Refuse("BIOS", "The shared world is not ready."); return false; }
         try
         {
             var (pc, _, record) = Find(bios);
             var actor = _coop.Activity.Get(_world.Local);
-            if (actor == null || actor.WorkingPc != pc.Id) { _coop.Notice("BIOS refused: wait for monitor activity to sync."); return false; }
+            if (actor == null || actor.WorkingPc != pc.Id) { _coop.Refuse("BIOS", "Wait for monitor activity to sync."); return false; }
             var expected = record.m_biosConfig == null ? null : Capture(record, record.m_biosConfig);
             var target = reset ? null : Capture(record, bios.BiosConfig);
             var bytes = BiosWorld.Request(actor.Epoch, pc.Id, expected, target);
@@ -103,13 +103,13 @@ internal sealed class NativeBios : IBiosNative
             try
             {
                 if (!_world.Submit(CommandTypes.Bios, bytes, out var op))
-                { _coop.Notice("BIOS refused: not connected to the host's world."); return false; }
+                { _coop.Refuse("BIOS", "Not connected to the host's world."); return false; }
                 if (!_world.IsAuthority) _pending.Add(op);
                 Plugin.Logger.LogInfo($"[bios] PC {pc.Id} {(reset ? "factory reset" : "apply and restart")} requested by {op}.");
             }
             finally { _submitting = false; }
         }
-        catch (Exception e) { Plugin.Logger.LogError("[bios] request failed: " + e); _coop.Notice("BIOS refused: " + e.Message); }
+        catch (Exception e) { Plugin.Logger.LogError("[bios] request failed: " + e); _coop.Notice("The BIOS change didn't work.", HudKind.Failed); }
         return false; // The native button runs only after host confirmation.
     }
 
@@ -244,18 +244,18 @@ internal sealed class NativeBios : IBiosNative
             if (after == null || after.Digest() == BiosWorld.Baseline(scope.Before)) return;
             if (NativeDesktopInput.Injecting) return; // the other player's request brings the result
             var actor = _coop.Activity.Get(_world.Local);
-            if (actor == null || actor.WorkingPc != scope.Pc.Id) { _coop.Notice("GPU Tuner refused: wait for monitor activity to sync."); return; }
+            if (actor == null || actor.WorkingPc != scope.Pc.Id) { _coop.Refuse("GPU Tuner", "Wait for monitor activity to sync."); return; }
             _submitting = true;
             try
             {
                 if (!_world.Submit(CommandTypes.Bios, BiosWorld.Request(actor.Epoch, scope.Pc.Id, scope.Before, after, live: true), out var op))
-                { _coop.Notice("GPU Tuner refused: not connected to the host's world."); return; }
+                { _coop.Refuse("GPU Tuner", "Not connected to the host's world."); return; }
                 if (!_world.IsAuthority) _pending.Add(op);
                 Plugin.Logger.LogInfo($"[bios] PC {scope.Pc.Id} GPU Tuner {what} requested by {op}: core {after.GpuClock}, memory {after.GpuMemClock}, voltage {after.GpuVoltagePercent}%.");
             }
             finally { _submitting = false; }
         }
-        catch (Exception e) { Plugin.Logger.LogError("[bios] GPU Tuner: " + e); _coop.Notice("GPU Tuner refused: " + e.Message); }
+        catch (Exception e) { Plugin.Logger.LogError("[bios] GPU Tuner: " + e); _coop.Notice("The GPU Tuner change didn't work.", HudKind.Failed); }
     }
 
     /// <summary>A player's own click or a replayed one, in co-op; never a projection's own native call.</summary>

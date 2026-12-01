@@ -71,7 +71,6 @@ internal sealed partial class CoopController
         Plugin.Logger.LogError($"[world] {what}: {e}");
         what = what.Replace("→", " to "); // the game's font has no arrow
         _projectionFault ??= what;
-        Notice("A change couldn't be shown on this game. Type /sync to fix it."); // details: chat line and log
     }
 
     /// <summary>A new generation or admission replaces this game's world: earlier projection faults no longer apply.</summary>
@@ -96,7 +95,7 @@ internal sealed partial class CoopController
 
     private void ResetSync()
     {
-        _sync = SyncStep.None; _syncMenuAt = -1; _syncRequestUntil = -1; _syncFile = null; _syncSaving = false; _syncGuestLeft = false; _switch = null; _renovating = false;
+        _sync = SyncStep.None; _syncMenuAt = -1; _syncRequestUntil = -1; _confirmUntil = -1; _syncFile = null; _syncSaving = false; _syncGuestLeft = false; _switch = null; _renovating = false;
         _guestSync = false; _guestSyncMenuAt = -1; _faultAnnounced = false; _projectionFault = null;
     }
 
@@ -117,8 +116,8 @@ internal sealed partial class CoopController
         switch (command)
         {
             case "/help":
-                AddChat("/sync: save and reload both games to fix an out-of-sync world. A Client's request needs the host's /yes.");
-                AddChat("/yes, /no: host only, answer a sync request.");
+                AddChat("/sync (or F8): save and reload both games to fix an out-of-sync world. A Client's request needs the host's answer.");
+                AddChat("/yes, /no (or F8, F9): host only, answer a sync request. Hold F6 for details about the session.");
                 break;
             case "/sync":
                 if (Session.Role == Role.Host) StartSync("Host");
@@ -137,7 +136,7 @@ internal sealed partial class CoopController
             case "/no":
                 if (Session.Role != Role.Host) AddChat("Only the host answers sync requests.");
                 else if (!SyncRequestWaiting) AddChat("No sync request is waiting.");
-                else { _syncRequestUntil = -1; Session.DeclineSync(); AddChat("Sync declined."); }
+                else DeclineSync();
                 break;
             default:
                 AddChat($"Unknown command {command}. Type /help.");
@@ -157,8 +156,8 @@ internal sealed partial class CoopController
     {
         if (_sync != SyncStep.None) { Session.SendChat(ChatKind.System, "A sync is already running."); return; }
         _syncRequestUntil = Time.realtimeSinceStartup + SyncRequestSeconds;
-        AddChat("Client asks to sync both games (save and reload). Type /yes to start or /no to decline.");
-        Notice("Client asks to sync: press Enter, then type /yes or /no.");
+        AddChat("Client asks to sync both games (save and reload). F8 or /yes starts it, F9 or /no declines.");
+        Plugin.Logger.LogInfo("[sync] the client asks to sync.");
     }
 
     // ---------------- out-of-sync marker ----------------
@@ -168,6 +167,7 @@ internal sealed partial class CoopController
         if (_faultAnnounced) return;
         _faultAnnounced = true;
         AddChat($"This game is out of sync with the host's world ({why}). Type /sync to fix it.");
+        Notice("This game is out of sync. Press F8 to sync.", HudKind.Failed, 10f);
         Session.SendChat(ChatKind.System, $"{Me} is out of sync. Type /sync to fix it.");
     }
 
@@ -176,7 +176,55 @@ internal sealed partial class CoopController
         if (_projectionFault != null) AnnounceOutOfSync(_projectionFault);
         else if (Objects.Initialized && Objects.ProjectionFault is { } fault) AnnounceOutOfSync(fault);
         else if (Session.World?.Divergence == null) _faultAnnounced = false;
+
+        // A sync reports its own failed save.
+        if (_saveError == null) _saveErrorShown = null;
+        else if (_saveErrorShown != _saveError && !SyncRunning)
+        {
+            _saveErrorShown = _saveError;
+            Notice("Saving the co-op world failed. Hold F6 for details.", HudKind.Failed, 10f);
+        }
     }
+
+    // ---------------- HUD keys and questions ----------------
+
+    private const float ConfirmSeconds = 10f;
+    private float _confirmUntil = -1;
+    private bool Confirming => Time.realtimeSinceStartup < _confirmUntil;
+
+    /// <summary>What waits for this player's answer, shown until it is answered, or null.</summary>
+    public string Question
+    {
+        get
+        {
+            var host = Session.Role == Role.Host;
+            if (host && SyncRequestWaiting) return "Client asks to sync: save and reload both games. F8 yes, F9 no";
+            if (Confirming && !SyncRunning)
+                return host ? "Save and reload both games? F8 again to sync, F9 to cancel" : "Ask the host to save and reload both games? F8 again to ask, F9 to cancel";
+            return host && Day?.ClientWaits == true ? "Client is ready to end the day. Press End Day to end it." : null;
+        }
+    }
+
+    /// <summary>The HUD's sync key: answers the client's request, or asks once before it syncs.</summary>
+    internal void SyncKey()
+    {
+        var host = Session.Role == Role.Host;
+        if (SyncRunning) { _confirmUntil = -1; Notice("A sync is already running.", HudKind.Refused); return; }
+        if (host && SyncRequestWaiting) { _confirmUntil = -1; StartSync("Client"); return; }
+        if (!Confirming) { _confirmUntil = Time.realtimeSinceStartup + ConfirmSeconds; return; }
+        _confirmUntil = -1;
+        if (host) StartSync("Host");
+        else RequestSync();
+    }
+
+    /// <summary>The HUD's no key: declines the client's request, or takes this player's own sync key back.</summary>
+    internal void NoKey()
+    {
+        if (Session.Role == Role.Host && SyncRequestWaiting) DeclineSync();
+        else _confirmUntil = -1;
+    }
+
+    private void DeclineSync() { _syncRequestUntil = -1; Session.DeclineSync(); AddChat("Sync declined."); }
 
     // ---------------- host ----------------
 

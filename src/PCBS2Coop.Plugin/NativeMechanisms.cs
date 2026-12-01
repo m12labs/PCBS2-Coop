@@ -96,7 +96,7 @@ internal sealed class NativeMechanisms : IMechanismNative
         Refuse(text);
     }
 
-    private void Refuse(string why) => _coop.Notice("Latch refused: " + why.Replace(Handler.Name + ": ", ""));
+    private void Refuse(string why) => _coop.Refuse("Latch", why);
 
     // ---------------- IMechanismNative ----------------
 
@@ -300,7 +300,7 @@ internal sealed class NativeMechanisms : IMechanismNative
             if (_gesture == 0 || NativeProjection.Active || !NativePcLifecycle.InCoopWorkshop) return true;
             try
             {
-                if (Current == null) { CoopController.Instance?.Notice("Latch refused: the shared world isn't ready on this game yet."); return false; }
+                if (Current == null) { CoopController.Instance?.Refuse("Latch", "The shared world isn't ready on this game yet."); return false; }
                 return Current.Request(__instance);
             }
             catch (Exception e) { Plugin.Logger.LogError("[latches] toggle request failed: " + e); return false; }

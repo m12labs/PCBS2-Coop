@@ -237,7 +237,7 @@ internal sealed class NativeSimulation : ISimulationNative
                 if (curves.Count == 0) continue;
                 foreach (var batch in curves.Chunk(SimulationWorld.MaxFans))
                     if (!_world.Submit(CommandTypes.Simulation, SimulationWorld.Fans(actor.Epoch, pc, batch), out var op))
-                        _coop.Notice("Fan curves not shared: not connected to the host's world.");
+                        _coop.Refuse("Fan curves", "Not connected to the host's world.");
                     else Plugin.Logger.LogInfo($"[fans] PC {pc}: {batch.Length} fan curve(s) sent ({op}).");
             }
             catch (Exception e) { Plugin.Logger.LogError($"[fans] PC {pc}: sending fan curves failed: {e}"); }

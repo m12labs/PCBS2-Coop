@@ -187,7 +187,7 @@ internal sealed class NativeWorkstations : IPeripheralNative, IWorldState
         Refuse(text);
     }
 
-    private void Refuse(string why) => _coop.Notice("Peripheral swap refused: " + why.Replace(Model.Name + ": ", ""));
+    private void Refuse(string why) => _coop.Refuse("Peripheral swap", why);
 
     // ---------------- IPeripheralNative ----------------
 
@@ -363,7 +363,7 @@ internal sealed class NativeWorkstations : IPeripheralNative, IWorldState
             if (NativeProjection.Active || !NativePcLifecycle.InCoopWorkshop) return true;
             try
             {
-                if (Current == null) CoopController.Instance?.Notice("Peripheral swap refused: the shared world isn't ready on this game yet.");
+                if (Current == null) CoopController.Instance?.Refuse("Peripheral swap", "The shared world isn't ready on this game yet.");
                 else Current.RequestSwap(__instance, selectedPerif);
             }
             catch (Exception e) { Plugin.Logger.LogError("[workstations] swap request failed: " + e); }
