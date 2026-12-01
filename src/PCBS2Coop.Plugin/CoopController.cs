@@ -42,6 +42,7 @@ internal sealed partial class CoopController
     /// <summary>Host: a new world's stem, saved once under its own name as soon as the world is ready.</summary>
     private string _initialSave;
     private float _initialSaveAt, _initialSaveGiveUp;
+    internal bool NewWorldUnsaved => _initialSave != null;
 
     // Guest
     private bool _guestLoading;
@@ -658,12 +659,14 @@ internal sealed partial class CoopController
     {
         var now = Time.realtimeSinceStartup;
         if (now < _initialSaveAt) return;
-        if (now > _initialSaveGiveUp)
+        if (now > _initialSaveGiveUp && Onboarding?.IntroPlaying != true)
         {
             Plugin.Logger.LogWarning($"[saves] the new world '{_initialSave}' was not saved under its name (the game kept refusing); its first autosave will add it.");
             _initialSave = null; return;
         }
         _initialSaveAt = now + 2;
+        // The game never saves before its opening intro ends, and can't play on from there.
+        if (Onboarding?.IntroPlaying == true) { _initialSaveGiveUp = now + 60; return; }
         if (SaveLoadSystem.WaitingOnThread() || _pairWrites.Count > 0 || _pendingFile != null || _sync != SyncStep.None || Workstations?.Settled == false || Software?.Handler.Busy == true) return;
         var saves = Object.FindObjectOfType<SaveLoadSystem>();
         if (saves == null) return;

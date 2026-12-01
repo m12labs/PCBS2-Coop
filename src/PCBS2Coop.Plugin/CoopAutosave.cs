@@ -61,6 +61,7 @@ internal sealed partial class CoopController
         if (SaveLoadSystem.WaitingOnThread() || _pairWrites.Count > 0 || _pendingFile != null) return "the previous save is still being written";
         if (_sync != SyncStep.None || Session.GuestNeedsWorld) return "a sync or a joining player's world copy is in progress";
         if (_initialSave != null) return "the new world's first save is still pending";
+        if (Onboarding?.IntroPlaying == true) return "the opening intro is still playing";
         // Phase 17d: the day end marked the shop upgraded; only the renovation's own save may record that.
         if (_renovationDue) return "the shop renovation is waiting to run";
         if (OutOfSync != null) return "this game is out of sync";

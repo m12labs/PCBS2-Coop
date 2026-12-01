@@ -38,7 +38,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
     {
         _coop = coop; _world = world;
         Handler = new OnboardingWorld(coop.Activity, this);
-        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _readFailed = false; };
+        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _introSince = 0f; _introResumed = false; _readFailed = false; };
         world.Rejected += OnRejected;
     }
 
@@ -98,6 +98,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
         if (now < _next) return;
         _next = now + SampleEvery;
         PruneOutlines();
+        ResumeIntro(now);
         FollowHeld(now);
         foreach (var (tutorial, fact) in Read())
         {
