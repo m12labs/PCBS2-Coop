@@ -21,13 +21,14 @@ namespace PCBS2Coop;
 internal sealed partial class NativeOnboarding
 {
     private const float GuideTimeout = 2f;
-    private const string SelectGuide = "SelectItemFromInventoryClass";
+    private const string SelectGuide = "SelectItemFromInventoryClass", OpenAppGuide = "OpenApp", SelectEmailGuide = "SelectEmailClass";
 
-    /// <summary>The guides whose FINISHED branch was read in the decompile, inner ones first, with that state. The
-    /// other kinds (cabling, water, shop, apps) are left alone.</summary>
+    /// <summary>The guides whose FINISHED branch was read in the decompile, inner ones first, with that state. Those
+    /// without one (0) are stopped: co-op leaves nothing locked that their end would give back. The other kinds (cabling,
+    /// water, shop) are left alone.</summary>
     private static readonly (string Name, int Finished)[] GuideKinds =
     {
-        (SelectGuide, 5), ("UninstallPartClass", 4), ("InstallPartClass", 4), ("InstallScrewClass", 2),
+        (OpenAppGuide, 0), (SelectEmailGuide, 0), (SelectGuide, 5), ("UninstallPartClass", 4), ("InstallPartClass", 4), ("InstallScrewClass", 2),
         ("PowerPCAndEnterMonitor", 3), ("ExitState", 2),
     };
 
@@ -135,6 +136,9 @@ internal sealed partial class NativeOnboarding
             foreach (var guide in guides) StopGuide(guide, $"{Short(fact.Type)} goes back to step {fact.Progress}");
             return false;
         }
+        foreach (var guide in guides.Where(g => g.Finished == 0)) StopGuide(guide, $"the other player did step {here.Progress}");
+        guides.RemoveAll(g => g.Finished == 0);
+        if (guides.Count == 0) return false;
         foreach (var inner in guides.Take(guides.Count - 1)) StopGuide(inner, $"it runs inside {guides[^1].Name}");
         guides = guides.Skip(guides.Count - 1).ToList();
         // Now, before its coroutine runs this frame: it would start the stopped inner guide again.
@@ -204,6 +208,7 @@ internal sealed partial class NativeOnboarding
         Marshal.WriteIntPtr(guide.Object, guide.CoroutineOffset, IntPtr.Zero);
         guide.State = 0;
         JobTutorialHintUi.DestroyAllActionTips();
+        if (guide.Finished == 0) JobTutorialHintUi.ClearJobTutorial(false);
         if (guide.Name == SelectGuide)
         {
             // What its own end gives back (0x1AF1B32, 0x1AF2881).

@@ -60,7 +60,9 @@ internal sealed partial class NativeOnboarding
         {
             if (__result || JobTutorialHintUi.blockStateExit) return;
             var onboarding = CoopController.Instance?.Onboarding;
-            if (onboarding != null && onboarding._mayLeave && onboarding.Active && InScreen) __result = true;
+            if (onboarding == null || !onboarding.Active || !InScreen) return;
+            // A monitor can always be left: its tutorial goes back to opening the program when the player returns.
+            if (onboarding._mayLeave || GameController.Get()?.GetCurrentState()?.TryCast<LookingAtMonitorState>() != null) __result = true;
         }
     }
 }

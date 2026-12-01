@@ -177,6 +177,7 @@ Phase 15 (0.58, docs/audit/phase-15.md):
 - On the host, `WorldSync.Submit` validates and applies the host's own command before it returns. Record "waiting for an answer" state before submitting, or only on the guest.
 
 Phase 18 (0.67-0.95, docs/audit/phase-18.md):
+- 0.111: tutorials don't lock the desktop in co-op (`NativeOnboarding.Screens`): each game locks for itself, so a followed step leaves a stale lock and mirrored clicks go apart. Hook the lock functions; generic ones (`StoreStateAndDisableType`) can't be hooked, so undo them. A step that changes the screen by itself (folder, tab) must do it on both games or neither.
 - 0.110: taking the host's inbox makes new objects. `EmailApp` keeps row lists and tells rows apart by object, so every screen that keeps them must be refilled (`NativeJobs.Screens`), inactive ones too (`Resources.FindObjectsOfTypeAll`). An update whose digest matches this game's own is skipped.
 - 0.109: a followed tutorial step must leave the player a way out: `JobTutorialHintUi.AllowExitButton` is allowed on a step this game followed (`NativeOnboarding.Exit`). End only the outermost guide through FINISHED and stop the ones inside it; an inner guide's callback sends the outer one into a state that can throw.
 - 0.108: in `NativeOnboarding.Update` never submit a step while guides are ending, nor a step equal to the last one both games agreed on (`_seen`): that step is old, not a move back (game run on 0.107). Cards: `NativeOnboarding.Cards`, command 23 step Card; `ShowTutorial` only queues, so it is safe in any state.

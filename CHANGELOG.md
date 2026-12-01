@@ -4,6 +4,13 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.111 (November 30, 2026)
+
+- Fixes a player whose e-mail app stopped taking clicks while it worked for the other. A tutorial locks the desktop down to one control, on each game for itself, and a game that followed the other player past a step kept the old lock. In co-op the tutorials no longer lock anything: pointers and texts stay, every control stays usable, and a monitor can always be left.
+- After a load, both games return to the same e-mail step, and to selecting the e-mail instead of accepting one that isn't open.
+- The "click Inbox" step no longer opens another folder on one game only.
+- Game run on 0.110: the e-mail lists match. The rest of this version is not run in game.
+
 ## 0.110 (November 30, 2026)
 
 - Fixes the guest's e-mail app listing every e-mail twice after the host's inbox changed, so a click opened a different e-mail on each game. The app's rows are now filled again from the host's lists (also in minimised windows and the tablet), and the open folder, scroll and selection stay.

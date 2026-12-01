@@ -221,6 +221,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
             });
             FollowNote(tutorial, fact);
             RestoreConnectors(tutorial, before, fact);
+            FollowReturn(tutorial, before, fact);
             _seen[fact.Type] = fact;
             var now = Time.realtimeSinceStartup;
             var again = _followed.TryGetValue(fact.Type, out var last) && last.To == fact.Progress && last.Again && now - last.At < BackWindow + 2f;
