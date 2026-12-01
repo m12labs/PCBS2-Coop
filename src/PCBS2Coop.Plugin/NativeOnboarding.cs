@@ -29,6 +29,8 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
     private readonly Dictionary<string, (OperationId Op, float At)> _pending = new(StringComparer.Ordinal);
     private float _next;
     private bool _readFailed;
+    /// <summary>The step of each tutorial both games last agreed on.</summary>
+    private readonly Dictionary<string, OnboardingFact> _seen = new(StringComparer.Ordinal);
     /// <summary>The other player's steps this game holds until their part change is shown here.</summary>
     private readonly Dictionary<string, float> _held = new(StringComparer.Ordinal);
     /// <summary>The step this game last followed for each tutorial, when, and whether that was a second try.</summary>
@@ -38,7 +40,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
     {
         _coop = coop; _world = world;
         Handler = new OnboardingWorld(coop.Activity, this);
-        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _introSince = 0f; _introResumed = false; _readFailed = false; };
+        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _introSince = 0f; _introResumed = false; _seen.Clear(); ClearCards(); _readFailed = false; };
         world.Rejected += OnRejected;
     }
 
@@ -94,17 +96,29 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
         foreach (var (type, p) in _pending.ToList())
             if (now - p.At > PendingTimeout) _pending.Remove(type);
         ReportLeftovers();
+        SendCards();
         if (_ending != null) { ContinueEnding(now); return; }
         if (now < _next) return;
         _next = now + SampleEvery;
         PruneOutlines();
         ResumeIntro(now);
         FollowHeld(now);
+        // Until this game's guides have ended, its own step is old, and sending it would move the other player back.
+        if (_ending != null) return;
         foreach (var (tutorial, fact) in Read())
         {
             var shared = Handler.Fact(fact.Type) ?? fact with { State = 0, Progress = 0 };
-            if (fact == shared || _pending.ContainsKey(fact.Type) || _held.ContainsKey(fact.Type)) continue;
+            if (fact == shared) { _seen[fact.Type] = fact; continue; }
+            if (_pending.ContainsKey(fact.Type) || _held.ContainsKey(fact.Type)) continue;
             if (WentBack(fact, shared, now)) continue;
+            // This game's step is the one both games last agreed on, so the other player moved on and this game didn't.
+            if (_seen.TryGetValue(fact.Type, out var seen) && seen == fact)
+            {
+                Plugin.Logger.LogInfo($"[tutorial] {Short(fact.Type)} is still on step {fact.Progress} here; following step {shared.Progress}.");
+                Follow(shared);
+                if (_ending != null) return;
+                continue;
+            }
             if (!_world.Submit(CommandTypes.Onboarding, OnboardingWorld.Move(Epoch, shared, fact), out var op)) return;
             // The host's own move is applied before Submit returns.
             if (_world.Local != ActorSlot.Host) _pending[fact.Type] = (op, now);
@@ -204,6 +218,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
                 }
             });
             FollowNote(tutorial, fact);
+            _seen[fact.Type] = fact;
             var now = Time.realtimeSinceStartup;
             var again = _followed.TryGetValue(fact.Type, out var last) && last.To == fact.Progress && last.Again && now - last.At < BackWindow + 2f;
             _followed[fact.Type] = (fact.Progress, now, again);
@@ -314,13 +329,6 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
             return false;
         }
         finally { s_stepEnd = false; }
-    }
-
-    /// <summary>The tutorial card a step end opens (<c>GameController.ShowTutorial</c>) stays with the player who did it.</summary>
-    [HarmonyLib.HarmonyPatch(typeof(GameController), nameof(GameController.ShowTutorial))]
-    internal static class StepEndCard
-    {
-        private static bool Prefix() => !s_stepEnd;
     }
 
     private (string Type, int Progress, float At)? _report;

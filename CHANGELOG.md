@@ -4,6 +4,12 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.108 (November 30, 2026)
+
+- Fixes the 0.106 guide change sending both games back to "install the GPU": while a game ended its guide it also sent its old step as a move of its own. A game now sends a step only when its own step changed; if only the other player's did, it follows.
+- Tutorial cards (such as "Pick Up Your PC") that come up for one player come up for the other too. Before, a card came up on the game that ran the step, which was the host's for some of the guest's actions.
+- Game run on 0.107: the stuck-intro fix works. The rest of this version is not run in game.
+
 ## 0.107 (November 30, 2026)
 
 - Fixes a Career world that loaded stuck: no pause menu, no tutorial and no way to open the delivery boxes. A new world's first save was made while the opening intro was still playing, and the game can't play on from there. Co-op saves now wait for the intro to end, and the host finishes the intro of a world that was already saved during it (such a world doesn't need to be started again). Not run in game.

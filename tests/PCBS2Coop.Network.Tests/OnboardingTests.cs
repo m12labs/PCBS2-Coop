@@ -5,6 +5,7 @@ internal sealed class FakeOnboardingNative : IOnboardingNative
 {
     public readonly List<string> Calls = new();
     public void Moved(in MutationContext ctx, OnboardingFact fact) => Calls.Add($"{fact.Type} {fact.State}/{fact.Progress} local={ctx.FromLocalPlayer}");
+    public void Card(in MutationContext ctx, int card) => Calls.Add($"card {card} local={ctx.FromLocalPlayer}");
 }
 
 /// <summary>Phase 17e: both players go through the tutorials together.</summary>
@@ -68,6 +69,18 @@ internal static class OnboardingTests
         Send(l.Guest, OnboardingWorld.Move(G(), Tablet, Tablet));
         Send(l.Guest, OnboardingWorld.Move(G(), Tablet, Tablet with { State = 5 }));
         t.Check(l.GuestRejected.Count == before + 2 && l.GuestRejected.All(r => r.Text.Length > 0), "a move to the same step or to an unknown state is refused");
+
+        Send(l.Guest, OnboardingWorld.Card(G(), 0xDA));
+        t.Check(hn.Calls.Last() == "card 218 local=False" && gn.Calls.Last() == "card 218 local=True" &&
+                hw.Facts.OrderBy(f => f.Type).SequenceEqual(gw.Facts.OrderBy(f => f.Type)) && l.InStep,
+            "a tutorial card that comes up for the client comes up for the host too, and moves no step");
+        Send(l.Host, OnboardingWorld.Card(H(), 0));
+        t.Check(gn.Calls.Last() == "card 0 local=False", "a tutorial card that comes up for the host comes up for the client too");
+        before = l.GuestRejected.Count;
+        Send(l.Guest, OnboardingWorld.Card(G(), -1));
+        Send(l.Guest, OnboardingWorld.Card(G(), OnboardingWorld.MaxCard + 1));
+        Send(l.Guest, OnboardingWorld.Card(G() + 1, 1));
+        t.Check(l.GuestRejected.Count == before + 3, "an unknown card or one from an earlier presence is refused");
 
         var free = new OnboardingWorld(new ActivityWorld(new ObjectWorld()), new FakeOnboardingNative());
         var fl = new FakeLink();

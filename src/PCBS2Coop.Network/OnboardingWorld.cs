@@ -18,6 +18,9 @@ public interface IOnboardingNative
 {
     /// <summary>A tutorial moved on. The game that moved it already shows it; the other sets its own tutorial the same.</summary>
     void Moved(in MutationContext ctx, OnboardingFact fact);
+
+    /// <summary>A tutorial card came up for one player. The game it came up on already has it; the other shows it too.</summary>
+    void Card(in MutationContext ctx, int card);
 }
 
 /// <summary>
@@ -29,13 +32,16 @@ public interface IOnboardingNative
 /// <item>A move from what this model last had is accepted; the other game sets its tutorial the same. A move from
 /// anything else (the other player got there first, or the host's tutorial went another way) is refused, and that game
 /// follows the accepted state instead. So both games always agree on every tutorial.</item>
+/// <item><b>Card</b>: a tutorial card that comes up for one player is shown to the other too (owner, November 30, 2026).</item>
 /// <item>The host binds what its game holds when a generation starts; the guest's loaded save matches it.</item>
 /// </list>
 /// </summary>
 public sealed class OnboardingWorld : ICommandHandler, IWorldState
 {
-    private enum Step : byte { Move = 1 }
+    private enum Step : byte { Move = 1, Card = 2 }
     public const int MaxTutorials = 256;
+    /// <summary>Highest accepted tutorial card (the game's <c>GameTutorial</c>).</summary>
+    public const int MaxCard = 4096;
 
     private readonly ActivityWorld _activity;
     private readonly IOnboardingNative _native;
@@ -67,6 +73,22 @@ public sealed class OnboardingWorld : ICommandHandler, IWorldState
         var w = new NetDataWriter(); w.Put((byte)Step.Move); w.Put(epoch); was.Write(w); w.Put(to.State); w.Put(to.Progress); return w.CopyData();
     }
 
+    /// <summary>A tutorial card came up on the sender's game.</summary>
+    public static byte[] Card(ulong epoch, int card)
+    {
+        var w = new NetDataWriter(); w.Put((byte)Step.Card); w.Put(epoch); w.Put(card); return w.CopyData();
+    }
+
+    private static bool IsCard(NetDataReader r) => r.PeekByte() == (byte)Step.Card;
+
+    private static (ulong Epoch, int Card) ParseCard(NetDataReader r)
+    {
+        r.GetByte();
+        var card = (r.GetULong(), r.GetInt());
+        if (r.AvailableBytes != 0) throw new FormatException("Trailing tutorial bytes.");
+        return card;
+    }
+
     private static (ulong Epoch, OnboardingFact Was, OnboardingFact To) Parse(NetDataReader r)
     {
         if ((Step)r.GetByte() != Step.Move) throw new FormatException("Unknown tutorial step.");
@@ -78,6 +100,13 @@ public sealed class OnboardingWorld : ICommandHandler, IWorldState
 
     public CommandVerdict Validate(in CommandContext ctx, NetDataReader payload)
     {
+        if (IsCard(payload))
+        {
+            var (cardEpoch, card) = ParseCard(payload);
+            if (!Bound) return CommandVerdict.Reject("Tutorials aren't shared in this world.");
+            if (_activity.Get(ctx.Op.Actor) is not { } sender || sender.Epoch != cardEpoch) return CommandVerdict.Reject("Actor presence changed.");
+            return card is >= 0 and <= MaxCard ? CommandVerdict.Accept : CommandVerdict.Reject("Invalid tutorial card.");
+        }
         var (epoch, was, to) = Parse(payload);
         if (!Bound) return CommandVerdict.Reject("Tutorials aren't shared in this world.");
         if (_activity.Get(ctx.Op.Actor) is not { } actor || actor.Epoch != epoch) return CommandVerdict.Reject("Actor presence changed.");
@@ -91,6 +120,7 @@ public sealed class OnboardingWorld : ICommandHandler, IWorldState
 
     public void Apply(in MutationContext ctx, NetDataReader payload)
     {
+        if (IsCard(payload)) { _native.Card(ctx, ParseCard(payload).Card); return; }
         var (_, _, to) = Parse(payload);
         _facts[to.Type] = to;
         _native.Moved(ctx, to);

@@ -11,7 +11,7 @@
       when this matches exactly; there are no separate protocol or message versions. Each bump adds one: 0.1, 0.2,
       0.3, 0.4... Co-op saves have their own number (CoopSavePair.SaveFormat). See AGENTS.md "Versioning" and CHANGELOG.md.
     -->
-    <Version>0.107</Version>
+    <Version>0.108</Version>
     <!-- Game folder: -p:GameDir=..., else Directory.Build.local.props, else the PCBS2_GAME_DIR environment variable. -->
     <GameDir Condition="'$(GameDir)' == ''">$(PCBS2_GAME_DIR)</GameDir>
     <EosSdkDir Condition="'$(EosSdkDir)' == ''">$(MSBuildThisFileDirectory).local\eos-sdk\SDK</EosSdkDir>
