@@ -4,6 +4,11 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.112 (November 30, 2026)
+
+- Fixes the host going out of sync when it picked up a PC with a USB device in it (the first virus job). A pickup returns the device to the inventory and the game removes it at the end of the frame; the mod compared the PC earlier in that same frame.
+- Game run on 0.111: the e-mail screens work. The rest of this version is not run in game.
+
 ## 0.111 (November 30, 2026)
 
 - Fixes a player whose e-mail app stopped taking clicks while it worked for the other. A tutorial locks the desktop down to one control, on each game for itself, and a game that followed the other player past a step kept the old lock. In co-op the tutorials no longer lock anything: pointers and texts stay, every control stays usable, and a monitor can always be left.

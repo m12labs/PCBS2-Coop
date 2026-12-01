@@ -51,15 +51,23 @@ internal sealed class NativeAssembly : IAssemblyNative
     /// <summary>A repaired PC may bind again.</summary>
     internal void ClearFault(NetObjectId pc) => _faults.Remove(pc);
 
-    public void Reset() { MainThread(); _bindings.Clear(); _prepared.Clear(); _preparedProfiles.Clear(); _faults.Clear(); _rebind.Clear(); }
+    public void Reset() { MainThread(); _bindings.Clear(); _prepared.Clear(); _preparedProfiles.Clear(); _faults.Clear(); _rebind.Clear(); _destroying.Clear(); }
     /// <summary>An accepted change replaced native instances on this PC (a panel removed or refitted): bind it again
     /// once its native work has finished (no edit state, no moving latch).</summary>
     internal void RequestRebind(NetObjectId pc)
     {
         if (!_faults.Contains(pc)) _rebind.Add(pc);
     }
-    internal bool RebindPending => _rebind.Count > 0;
-    public void Forget(NetObjectId id) { _bindings.Remove(id); _prepared.Remove(id); _preparedProfiles.Remove(id); }
+    /// <summary>The last frame in which a forgotten PC may still hold parts the game has destroyed: <c>Object.Destroy</c>
+    /// takes effect at the end of the frame (a pickup returns the PC's USB devices to the inventory that way).</summary>
+    private readonly Dictionary<NetObjectId, int> _destroying = new();
+    private bool Destroying(NetObjectId id) => _destroying.TryGetValue(id, out var frame) && Time.frameCount <= frame;
+    internal bool RebindPending => _rebind.Count > 0 || _destroying.Values.Any(frame => Time.frameCount <= frame);
+    public void Forget(NetObjectId id)
+    {
+        _bindings.Remove(id); _prepared.Remove(id); _preparedProfiles.Remove(id);
+        _destroying[id] = Time.frameCount;
+    }
 
     private static bool Preview(ComponentPC c) => c != null && Previews.TryGetValue(c.Pointer.ToInt64(), out var held) && held != null;
     internal static bool IsPreview(ComponentPC c) => Preview(c);
@@ -134,6 +142,7 @@ internal sealed class NativeAssembly : IAssemblyNative
         {
             if (_faults.Contains(pc.Id) || !_objects.Projections.TryGet(pc.Id, out var mesh) || mesh == null ||
                 (_bindings.TryGetValue(pc.Id, out var prior) && prior.Mesh != null && prior.Mesh.Pointer == mesh.Pointer && !_rebind.Contains(pc.Id))) continue;
+            if (Destroying(pc.Id)) continue;
             if (_rebind.Contains(pc.Id) && !CanCaptureNative) continue;
             // A water-cooling reload shows the finished record before the host's settle updates the facts: bind after it.
             if (c.Edits?.Reloading(pc.Id) == true || c.Repair?.Reloading(pc.Id) == true) continue;
