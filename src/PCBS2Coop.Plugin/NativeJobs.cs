@@ -36,7 +36,7 @@ namespace PCBS2Coop;
 internal sealed partial class NativeJobs : IJobNative
 {
     private const float ObserveEvery = 1f, PendingTimeout = 20f, DayHold = 90f;
-    private const int Slots = 22;
+    private const int Slots = 22, MaxDigest = 64;
 
     private readonly CoopController _coop;
     private readonly WorldSync _world;
@@ -270,6 +270,7 @@ internal sealed partial class NativeJobs : IJobNative
         using var output = new MemoryStream();
         using (var z = new DeflateStream(output, System.IO.Compression.CompressionLevel.Optimal, true)) z.Write(raw, 0, raw.Length);
         var w = new NetDataWriter();
+        w.Put(NativeDigest());
         w.Put(d.m_nextJobId); w.Put(d.m_numberJobsCompleted); w.Put(d.m_quitJobs); w.Put(d.m_fiveStarJobs);
         w.Put(d.m_lastJobID != null); if (d.m_lastJobID != null) w.Put(d.m_lastJobID);
         // Job.OnDeserialization recomputes this display cache from a detached PC graph. Preserve the host's
@@ -294,6 +295,7 @@ internal sealed partial class NativeJobs : IJobNative
     private static void Unpack(CareerStatus.State d, byte[] data)
     {
         var r = new NetDataReader(data);
+        r.GetString(MaxDigest + 1);
         var next = r.GetInt(); var completed = r.GetInt(); var quit = r.GetInt(); var five = r.GetInt();
         var last = r.GetBool() ? r.GetString(1024) : null;
         var count = r.GetInt();
@@ -727,23 +729,17 @@ internal sealed partial class NativeJobs : IJobNative
         if (d == null) { Plugin.Logger.LogWarning("[jobs] the career isn't loaded; the host's inbox comes with its world."); return; }
         try
         {
+            // This game's own change is often already the host's (a read e-mail): new objects would only redraw the screens.
+            if (new NetDataReader(update.Native).GetString(MaxDigest + 1) == NativeDigest())
+            {
+                Plugin.Logger.LogInfo("[jobs] the host's jobs and inbox are already shown here.");
+                return;
+            }
             Unpack(d, update.Native);
-            Refresh();
+            RefreshInboxes(d);
             Plugin.Logger.LogInfo($"[jobs] took the host's {update.Jobs.Count} job(s) and inbox.");
         }
         catch (Exception e) { _coop.ProjectionFailed("The host's jobs and inbox could not be shown on this game", e); }
-    }
-
-    /// <summary>Open inboxes and calendars show the new lists; the job baskets come back from the shared cart state.</summary>
-    private static void Refresh()
-    {
-        foreach (var app in UnityEngine.Object.FindObjectsOfType<EmailApp>())
-        {
-            try { if (app != null) NativeProjection.Run(app.RebuildInbox); }
-            catch (Exception e) { Plugin.Logger.LogWarning("[jobs] an inbox could not show the new e-mails: " + e.Message); }
-        }
-        try { NativeCommerce.Current?.FollowBaskets(); }
-        catch (Exception e) { Plugin.Logger.LogWarning("[jobs] the job baskets could not follow: " + e.Message); }
     }
 
     public void Acted(in MutationContext ctx, JobAct act, int job, int value)

@@ -4,6 +4,12 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.110 (November 30, 2026)
+
+- Fixes the guest's e-mail app listing every e-mail twice after the host's inbox changed, so a click opened a different e-mail on each game. The app's rows are now filled again from the host's lists (also in minimised windows and the tablet), and the open folder, scroll and selection stay.
+- The guest no longer replaces and redraws its inbox when it already shows what the host has.
+- Game run on 0.109: the workbench exit fix and the tutorial guides work. The rest of this version is not run in game.
+
 ## 0.109 (November 30, 2026)
 
 - Fixes a player stuck in work mode (and "PC is in use" for the other) after the other player left the workbench: their tutorial went on to a step that allows no exit. On a tutorial step a game followed from the other player, the exit is always allowed.
