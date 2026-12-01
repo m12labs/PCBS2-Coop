@@ -14,17 +14,20 @@ namespace PCBS2Coop;
 /// the same kind can't start while one runs (<c>Run</c>, 0x12FC5A0). So before this game follows the other player past
 /// a step, its running guides are ended the game's own way: their state is set to the guide's FINISHED, which removes
 /// its pointers, gives back the colliders and buttons it limited and then reports to the tutorial, as if this player
-/// had done it. Guides run inside each other, so the inner ones end first.</para>
+/// had done it. Guides run inside each other, and an inner one that finishes sends the outer one on to its next state,
+/// which can fail on a part the other player already used (game run, November 30, 2026). So the inner ones are stopped
+/// and the outermost one finishes.</para>
 /// </summary>
 internal sealed partial class NativeOnboarding
 {
     private const float GuideTimeout = 2f;
+    private const string SelectGuide = "SelectItemFromInventoryClass";
 
     /// <summary>The guides whose FINISHED branch was read in the decompile, inner ones first, with that state. The
     /// other kinds (cabling, water, shop, apps) are left alone.</summary>
     private static readonly (string Name, int Finished)[] GuideKinds =
     {
-        ("SelectItemFromInventoryClass", 5), ("UninstallPartClass", 4), ("InstallPartClass", 4), ("InstallScrewClass", 2),
+        (SelectGuide, 5), ("UninstallPartClass", 4), ("InstallPartClass", 4), ("InstallScrewClass", 2),
         ("PowerPCAndEnterMonitor", 3), ("ExitState", 2),
     };
 
@@ -132,13 +135,17 @@ internal sealed partial class NativeOnboarding
             foreach (var guide in guides) StopGuide(guide, $"{Short(fact.Type)} goes back to step {fact.Progress}");
             return false;
         }
+        foreach (var inner in guides.Take(guides.Count - 1)) StopGuide(inner, $"it runs inside {guides[^1].Name}");
+        guides = guides.Skip(guides.Count - 1).ToList();
+        // Now, before its coroutine runs this frame: it would start the stopped inner guide again.
+        if (guides[0].State < guides[0].Finished) guides[0].State = guides[0].Finished;
         _ending = new Ending
         {
             Type = fact.Type, Until = Time.realtimeSinceStartup + GuideTimeout,
             Runs = guides.Select(g => (g, new Coroutine(g.Running))).ToList(),
             Others = all.Where(x => x.Type != fact.Type && x.State == 1).ToList(),
         };
-        Plugin.Logger.LogInfo($"[tutorial] {Short(fact.Type)}: ending this game's guide for step {here.Progress} ({string.Join(", ", guides.Select(g => $"{g.Name} at {g.State}"))}); the other player did it.");
+        Plugin.Logger.LogInfo($"[tutorial] {Short(fact.Type)}: ending this game's guide for step {here.Progress} ({guides[0].Name}); the other player did it.");
         return true;
     }
 
@@ -197,8 +204,15 @@ internal sealed partial class NativeOnboarding
         Marshal.WriteIntPtr(guide.Object, guide.CoroutineOffset, IntPtr.Zero);
         guide.State = 0;
         JobTutorialHintUi.DestroyAllActionTips();
-        var ui = CommonUI.s_instance;
-        if (ui != null) ui.ToggleExitButton(true);
+        if (guide.Name == SelectGuide)
+        {
+            // What its own end gives back (0x1AF1B32, 0x1AF2881).
+            JobTutorialHintUi.inventoryOverride = false;
+            var inventory = WorkshopUI.s_instance?.m_inventory;
+            try { if (inventory != null) { inventory.FocusOnItem((string)null, true); inventory.ClearFocus(); } }
+            catch (Exception e) { Plugin.Logger.LogInfo($"[tutorial] the inventory's focus could not be cleared: {e.Message}"); }
+        }
+        ShowExitButton();
         Plugin.Logger.LogInfo($"[tutorial] stopped the guide {guide.Name}: {why}.");
     }
 

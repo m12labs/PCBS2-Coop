@@ -40,7 +40,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
     {
         _coop = coop; _world = world;
         Handler = new OnboardingWorld(coop.Activity, this);
-        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _introSince = 0f; _introResumed = false; _seen.Clear(); ClearCards(); _readFailed = false; };
+        world.GenerationStarted += (uint _, string _) => { _pending.Clear(); _held.Clear(); _followed.Clear(); _ending = null; _introSince = 0f; _introResumed = false; _mayLeave = false; _walkingSamples = 0; _seen.Clear(); ClearCards(); _readFailed = false; };
         world.Rejected += OnRejected;
     }
 
@@ -102,6 +102,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
         _next = now + SampleEvery;
         PruneOutlines();
         ResumeIntro(now);
+        UpdateExit();
         FollowHeld(now);
         // Until this game's guides have ended, its own step is old, and sending it would move the other player back.
         if (_ending != null) return;
@@ -201,6 +202,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
             if (tutorial == null) { Plugin.Logger.LogInfo($"[tutorial] {Short(fact.Type)} isn't on this game; skipped."); return; }
             // Ending this game's guide may already have brought the tutorial here, with the next step's own pointer up.
             if ((int)tutorial.State != fact.State || tutorial.getOnboardingProgress != fact.Progress) ClearHighlights(fact.Type);
+            var before = _seen.GetValueOrDefault(fact.Type) ?? fact;
             var handled = RunStepEnd(tutorial, fact);
             NativeProjection.Run(() =>
             {
@@ -218,6 +220,7 @@ internal sealed partial class NativeOnboarding : IOnboardingNative
                 }
             });
             FollowNote(tutorial, fact);
+            RestoreConnectors(tutorial, before, fact);
             _seen[fact.Type] = fact;
             var now = Time.realtimeSinceStartup;
             var again = _followed.TryGetValue(fact.Type, out var last) && last.To == fact.Progress && last.Again && now - last.At < BackWindow + 2f;

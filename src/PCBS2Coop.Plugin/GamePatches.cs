@@ -27,6 +27,7 @@ internal static class GamePatches
             new Harmony(Plugin.Guid + ".achievements").PatchAll(typeof(NativeAchievements.Guard));
             new Harmony(Plugin.Guid + ".tutorial").PatchAll(typeof(NativeOnboarding.StepGuard));
             new Harmony(Plugin.Guid + ".tutorial-card").PatchAll(typeof(NativeOnboarding.CardHook));
+            new Harmony(Plugin.Guid + ".tutorial-exit").PatchAll(typeof(NativeOnboarding.ExitHook));
             new Harmony(Plugin.Guid + ".tutorial-pause-card").PatchAll(typeof(NativeOnboarding.PauseCardHook));
             game.PatchAll(typeof(CoopController.ExitSave));
             var menus = new Harmony(Plugin.Guid + ".save-menus");

@@ -4,6 +4,13 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.109 (November 30, 2026)
+
+- Fixes a player stuck in work mode (and "PC is in use" for the other) after the other player left the workbench: their tutorial went on to a step that allows no exit. On a tutorial step a game followed from the other player, the exit is always allowed.
+- Ending a tutorial guide no longer fails (and waits two seconds) when the part it guided is already used: the guides inside it are stopped first. Guides left behind by leaving the screen are stopped, so the next visit starts its own.
+- A game that follows the first tutorial past the workbench gets the bench's cable connectors back.
+- Game run on 0.108: the GPU step and the shared tutorial cards work. The rest of this version is not run in game.
+
 ## 0.108 (November 30, 2026)
 
 - Fixes the 0.106 guide change sending both games back to "install the GPU": while a game ended its guide it also sent its old step as a move of its own. A game now sends a step only when its own step changed; if only the other player's did, it follows.
