@@ -68,7 +68,7 @@ internal sealed partial class NativeJobs : IJobNative
         world.Rejected += OnRejected;
     }
 
-    private void Clear() { _shared = null; _pending.Clear(); _forGuest.Clear(); _mailPending.Clear(); _mailForGuest.Clear(); _inboxForGuest.Clear(); _removed.Clear(); _removedChecks.Clear(); _dayHoldUntil = 0; }
+    private void Clear() { _shared = null; _pending.Clear(); _forGuest.Clear(); _mailPending.Clear(); _mailForGuest.Clear(); _inboxForGuest.Clear(); _removed.Clear(); _removedChecks.Clear(); _kept.Clear(); _dayHoldUntil = 0; }
 
     /// <summary>A job or e-mail action is waiting for the host's answer or waiting to run on the host: End Day waits
     /// for it (phase 17d).</summary>
@@ -427,7 +427,28 @@ internal sealed partial class NativeJobs : IJobNative
         catch { return $"job {job.m_id}"; }
     }
 
-    /// <summary>Guest: ask the host to run <paramref name="act"/> on <paramref name="job"/>.</summary>
+    /// <summary>Check a returned PC's job now, as looking at it or at its e-mail does.</summary>
+    internal static void CheckJobOf(ComputerSave record)
+    {
+        var id = record?.m_status?.jobID ?? 0;
+        if (id == 0 || !NativeCareer.InCareer || Current?.Active != true || FindJob(id) is not { } job) return;
+        var was = job.m_status;
+        NativeProjection.Run(() => job.UpdateCompletion());
+        if (job.m_status != was) Plugin.Logger.LogInfo($"[jobs] job {id}: {was} -> {job.m_status} with its PC in the delivery area.");
+    }
+
+    /// <summary>Guest: this game just checked a job. The host's result decides: a job finished there stays finished here,
+    /// so both players can collect.</summary>
+    internal void KeepHostResult(Job job)
+    {
+        if (job == null || job.m_status != Job.Status.ACCEPTED || _world.Local == ActorSlot.Host || !Active) return;
+        if (Handler.Job(job.m_id)?.State != JobState.Finished) return;
+        job.m_status = Job.Status.FINISHED;
+        if (_kept.Add(job.m_id)) Plugin.Logger.LogInfo($"[jobs] job {job.m_id} isn't finished by this game's own check; the host's result stays.");
+    }
+
+    private readonly HashSet<int> _kept = new();
+
     /// <summary>Guest: a click on a finished job's Collect, before the game shows its invoice. Each game checks the
     /// objectives itself (owner decision, November 9, 2026), but the host's result decides: while the host's last
     /// update doesn't show the job finished, the click only explains that.</summary>
@@ -441,6 +462,7 @@ internal sealed partial class NativeJobs : IJobNative
         return false;
     }
 
+    /// <summary>Guest: ask the host to run <paramref name="act"/> on <paramref name="job"/>.</summary>
     internal void Request(JobAct act, Job job, int value)
     {
         if (!Active) { _coop.Notice("Jobs aren't shared yet; try again in a moment.", HudKind.Refused); return; }

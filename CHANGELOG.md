@@ -4,6 +4,13 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.114 (December 1, 2026)
+
+- Fixes Collect missing for the player who hadn't carried the job's PC back ("Go to PC" instead). The bench a PC had left kept that PC's old record on the other game, and the game's job check found that one first. The same fault could keep a job unfinished on the host after the client carried its PC back. A returned PC's job is now also checked at once, and a job finished on the host stays finished on the client.
+- Fixes an error in every frame at the first virus job's "collect your pay" step on the game that followed the other player there. The step lacked the e-mail app an earlier step remembers; it, the virus scanner and the workstation are now found again.
+- The virus scanner scans and cleans at the same speed on both games (the speed at 60 frames a second) and finds the same number of files. It used to advance once per drawn frame, so the game with more frames finished seconds earlier.
+- Not run in game.
+
 ## 0.113 (December 1, 2026)
 
 - New co-op HUD ([design](docs/hud-redesign.md)). The line at the top is gone. A small chip in the top left corner shows the other player or what the game waits for, with a red "!" once this mod logged an error (also while in sync) and a yellow triangle while this game is out of sync. No message covers them.

@@ -45,6 +45,8 @@ internal sealed class NativeObjectState : IWorldState
     /// <summary>Remote drops whose load finished; unplugged once the world settles (see <see cref="SettleRemoteDrops"/>).</summary>
     private readonly Dictionary<NetObjectId, (Case Mesh, BenchSlot Bench)> _settleDrops = new();
     private readonly HashSet<(long Save, long Callback)> _completedLoads = new();
+    /// <summary>Benches whose own record must be made again, and the first frame it can be (see <see cref="RefreshBenches"/>).</summary>
+    private readonly Dictionary<long, (BenchSlot Bench, int Frame)> _staleBenches = new();
     /// <summary>A local retrieval of this stored record is about to start loading.</summary>
     internal void Retrieving(NetObjectId id, ComputerSave record) => _retrieving[id] = record;
     public ProjectionBindings<Case> Projections { get; } = new();
@@ -62,7 +64,7 @@ internal sealed class NativeObjectState : IWorldState
     {
         CleanupCompletedLoads();
         Assembly.Reset();
-        Model.Reset(); _cases.Clear(); _saves.Clear(); _saveRoots.Clear(); _saveBindings.Clear(); _carrierRecords.Clear(); _spawnTickets.Clear(); _ticketBorn.Clear(); _retrieving.Clear(); _benchLoads.Clear(); _settleDrops.Clear();
+        Model.Reset(); _cases.Clear(); _saves.Clear(); _saveRoots.Clear(); _saveBindings.Clear(); _carrierRecords.Clear(); _spawnTickets.Clear(); _ticketBorn.Clear(); _retrieving.Clear(); _benchLoads.Clear(); _settleDrops.Clear(); _staleBenches.Clear();
         _catalog = null; Projections.Reset(Guid.Empty); ProjectionFault = null; FailNextRemoteLoad = false;
         // _loadBindings/_guestCarry bridge a paired native load to the subsequent generation/admission reset.
     }
@@ -350,6 +352,7 @@ internal sealed class NativeObjectState : IWorldState
         try { if (mesh.IsOutlined) NativeProjection.Run(() => mesh.SetOutline(false, 0, true, false)); }
         catch (Exception e) { Plugin.Logger.LogWarning($"[objects] PC {pc.Id}: its outline could not be cleared before the pickup: {e.Message}"); }
         NativeProjection.Run(() => bench.DestroyComputer());
+        RefreshBench(bench);
         // Object.Destroy completes at frame end. Strip only the roots this transfer explicitly retired;
         // any other native/model difference must still fail, including unexpected USB devices.
         RemovePickupUsb(record, removedUsb);
@@ -449,9 +452,41 @@ internal sealed class NativeObjectState : IWorldState
             try
             {
                 NativeProjection.Run(() => { mesh.OnPickup(); mesh.EnableCaseColliders(true); mesh.OnPutDown(bench); });
+                RefreshBench(bench);
                 Plugin.Logger.LogInfo($"[objects] PC {id}: unplugged as the mover's drop leaves it.");
             }
             catch (Exception e) { CoopController.Instance?.ProjectionFailed($"PC {id}'s plug state could not be matched", e); }
+        }
+    }
+
+    private void RefreshBench(BenchSlot bench)
+    {
+        if (bench != null) _staleBenches[bench.Pointer.ToInt64()] = (bench, Time.frameCount + 1);
+    }
+
+    /// <summary>
+    /// A bench keeps its own copy of its PC's record (<c>m_save</c>). The player who moves a PC has the game make it again
+    /// (<c>OnPickupPC</c> and <c>DropPC</c> set <c>updateStatus</c>); a mirrored move doesn't. The bench a PC had left kept
+    /// that PC's old record, and <c>SaveLoadSystem.GetComputerForJob</c> (0xA7D360) found that one first: the job's PC was
+    /// never "in the delivery area" there, so the game that hadn't carried it showed "Go to PC" instead of Collect (game
+    /// run, December 1, 2026). Made again on the next frame, when the moved case is really gone. A PC in the delivery area
+    /// then has its job checked, so the host's result doesn't wait for its player to look at the job.
+    /// </summary>
+    internal void RefreshBenches()
+    {
+        if (_staleBenches.Count == 0) return;
+        foreach (var (key, (bench, frame)) in _staleBenches.ToArray())
+        {
+            if (bench == null) { _staleBenches.Remove(key); continue; }
+            if (Time.frameCount < frame || bench.m_caseLoadingToSlot) continue;
+            _staleBenches.Remove(key);
+            try
+            {
+                var record = NativeProjection.Run(() => bench.GetComputer(true));
+                bench.updateStatus = true;
+                if (bench.m_type == BenchSlot.Type.DELIVERY && bench.GetCaseInSlot() != null) NativeJobs.CheckJobOf(record);
+            }
+            catch (Exception e) { Plugin.Logger.LogWarning($"[objects] the bench {BenchKey(bench)} could not refresh its record: {e.Message}"); }
         }
     }
 

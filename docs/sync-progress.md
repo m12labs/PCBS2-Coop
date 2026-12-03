@@ -1,5 +1,7 @@
 # PCBS2 Co-op synchronization progress
 
+**December 1, 2026 — end of the first virus job, version 0.114.** Collect shows on both games, the virus scanner runs at one speed on both, and the "collect your pay" step no longer fails in every frame. Not run in game.
+
 **December 1, 2026 — co-op HUD, version 0.113.** The line at the top became a corner chip with error and out-of-sync icons, messages name who is busy with what, and F6/F8/F9 show details and sync. [Design](hud-redesign.md). Run on two local games: the chip, a clean start and a host sync. The line under the crosshair and the other messages are not seen in game yet. All 1,027 automated checks passed.
 
 **November 30, 2026 — Career tutorial fixes, versions 0.105–0.112.** Checked in two local games: a world saved during the intro, the GPU step and its pointer, shared tutorial cards, leaving the workbench, the guest's e-mail lists, tutorial locks on the desktop, and picking up a PC with a USB device in it. The 0.105 USB port fix is not run in game. Details are in [CHANGELOG.md](../CHANGELOG.md).

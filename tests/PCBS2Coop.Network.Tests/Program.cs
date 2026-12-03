@@ -20,6 +20,7 @@ SoftwareTests.Run(t);
 DesktopInputTests.Run(t);
 PcRepairTests.Run(t);
 SimulationTests.Run(t);
+AppPaceTests.Run(t);
 PanelTests.Run(t);
 ComponentEditTests.Run(t);
 ToolBenchTests.Run(t);

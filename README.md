@@ -18,8 +18,8 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 | Joining | **Epic join codes** or **Direct IP** |
 | Epic Games invites | Optional overlay integration, pending in-game verification |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **1,027 passed** for version 0.113 |
-| Development version | **[0.113](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
+| Automated checks | **1,032 passed** for version 0.114 |
+| Development version | **[0.114](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
 | Platform | **Epic Games Launcher · Windows x64** |
 
 Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we’d welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
@@ -93,7 +93,7 @@ To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or
 Launch PCBS2 through Epic Games Launcher, then open `<GameDir>\BepInEx\LogOutput.log` and look for:
 
 ```text
-[Info   :PCBS2 Coop] PCBS2 Coop 0.113 loaded.
+[Info   :PCBS2 Coop] PCBS2 Coop 0.114 loaded.
 ```
 
 The main menu also gains a **Co-op** entry above Options, and a GitHub icon with the mod version in the bottom row.

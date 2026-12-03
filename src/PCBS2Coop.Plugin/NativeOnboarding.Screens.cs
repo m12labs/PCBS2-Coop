@@ -60,7 +60,7 @@ internal sealed partial class NativeOnboarding
     internal static void ApplyScreenHooks(Harmony h)
     {
         foreach (var t in new[] { typeof(MonitorTick), typeof(KeepFolder), typeof(Window), typeof(Taskbar), typeof(AppsOff), typeof(AppOff),
-                     typeof(Icons), typeof(Icon), typeof(Rows), typeof(Row), typeof(Blocker) })
+                     typeof(Icons), typeof(Icon), typeof(Rows), typeof(Row), typeof(Blocker), typeof(FirstJobTick) })
             h.PatchAll(t);
     }
 

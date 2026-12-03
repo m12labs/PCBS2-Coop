@@ -559,6 +559,7 @@ internal sealed partial class CoopController
     {
         Session.Poll();
         Objects.CleanupCompletedLoads();
+        Objects.RefreshBenches();
         if (Session.IsRunning) _readiness.Update(inWorkshop);
         if (inWorkshop && Session.World is { Admitted: true } && Objects.Initialized) Objects.Assembly.Update();
         UpdateOutOfSync();

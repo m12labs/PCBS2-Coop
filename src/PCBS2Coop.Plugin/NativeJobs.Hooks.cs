@@ -104,6 +104,20 @@ internal static class JobHooks
     [HarmonyPatch(typeof(MultiJob), nameof(MultiJob.OnRejected))]
     internal static class MultiReject { private static bool Prefix(MultiJob __instance) => Run(__instance, JobAct.Reject, 0); }
 
+    private static void Checked(Job job)
+    {
+        if (!NativeCareer.InCareer || CoopSaves.Current == CoopSaves.Mode.Host) return;
+        try { NativeJobs.Current?.KeepHostResult(job); }
+        catch (System.Exception e) { Plugin.Logger.LogWarning("[jobs] a checked job could not be compared with the host's: " + e.Message); }
+    }
+
+    /// <summary>Each game checks a job's objectives itself (0xE4E340, MultiJob 0xE652E0).</summary>
+    [HarmonyPatch(typeof(Job), nameof(Job.UpdateCompletion))]
+    internal static class CheckedJob { private static void Postfix(Job __instance) => Checked(__instance); }
+
+    [HarmonyPatch(typeof(MultiJob), nameof(MultiJob.UpdateCompletion))]
+    internal static class CheckedMultiJob { private static void Postfix(MultiJob __instance) => Checked(__instance); }
+
     /// <summary>Phase 17d: a bill's Pay or the renovation offer's accept. On a deleted e-mail the button only restores
     /// it (decompile: both test <c>m_removed</c> first), which stays on this game.</summary>
     private static bool RunMail(Email mail)
@@ -163,7 +177,7 @@ internal static class JobHooks
     {
         foreach (var t in new[] { typeof(Positive), typeof(MultiPositive), typeof(Negative), typeof(MultiNegative), typeof(Accept), typeof(MultiAccept), typeof(Collect), typeof(MultiCollect), typeof(QuitConfirm),
                      typeof(Quit), typeof(MultiQuit), typeof(Reject), typeof(MultiReject), typeof(NoResultScreen), typeof(NoTutorialPopUp),
-                     typeof(RemovedJobPc), typeof(PayBill), typeof(OrderRenovation) })
+                     typeof(RemovedJobPc), typeof(PayBill), typeof(OrderRenovation), typeof(CheckedJob), typeof(CheckedMultiJob) })
             h.PatchAll(t);
     }
 }

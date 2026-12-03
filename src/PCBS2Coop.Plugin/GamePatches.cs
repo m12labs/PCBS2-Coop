@@ -113,6 +113,8 @@ internal static class GamePatches
             sim.PatchAll(typeof(NativeSimulation.StartupFailureHook));
             sim.PatchAll(typeof(NativeSimulation.SimulationBootHook));
             sim.PatchAll(typeof(NativeSimulation.FanApplyHook));
+            sim.PatchAll(typeof(NativeVirusScan.Scan));
+            sim.PatchAll(typeof(NativeVirusScan.Clean));
             var desktop = new Harmony(Plugin.Guid + ".desktop");
             desktop.PatchAll(typeof(NativeDesktopInput.BootFollow));
             desktop.PatchAll(typeof(NativeDesktopInput.ReplayedProgramIcon));
