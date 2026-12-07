@@ -34,6 +34,7 @@ internal static class GamePatches
             var menus = new Harmony(Plugin.Guid + ".save-menus");
             menus.PatchAll(typeof(CoopController.PauseLoad));
             menus.PatchAll(typeof(CoopController.FreeBuildReset));
+            menus.PatchAll(typeof(NativeFreebuildTools.ToggleHook));
             menus.PatchAll(typeof(CoopController.GuestNewSave));
             new Harmony(Plugin.Guid + ".objects").PatchAll(typeof(NativeLoadHook));
             new Harmony(Plugin.Guid + ".object-save").PatchAll(typeof(ComputerSaveHook));

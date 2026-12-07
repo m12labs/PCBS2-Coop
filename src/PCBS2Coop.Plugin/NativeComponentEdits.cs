@@ -47,6 +47,7 @@ internal sealed partial class NativeComponentEdits : IEditNative
         public float Since;
         /// <summary>Cable and power edits: the PC before the edit, and since when nothing has moved on it.</summary>
         public WireState Before;
+        public bool SampledSingleCable;
         /// <summary>Water-cooling edits: the PC record before the edit, then the finished one (both compressed).</summary>
         public byte[] RecordBefore, Record;
         public bool PipeAccepted;

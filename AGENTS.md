@@ -39,7 +39,7 @@ Set `PCBS2COOP_AUTOTEST=host` for one launch of `PCBS2.exe` and `=join` for a se
 There are two numbers and no others: no protocol, message, layout or per-feature versions.
 
 - **Mod version** (`<Version>` in `Directory.Build.props`): the plugin version, the network assembly version and the join check. Two players can join each other only when it matches exactly (`Protocol.ConnectionKey`), so message layouts change freely between builds and are never versioned or read in an older form. Bump it for every build that changes anything and before handing a build to someone. Each bump adds one to the number after the dot: 0.1, 0.2, 0.3, … (0.9 is followed by 0.10). BepInEx shows a third part (0.3 → `0.3.0`); only an exact match matters.
-- **Save format** (`CoopSavePair.SaveFormat`): the `.coop` sidecar layout and every `IWorldState` saved in it. Bump it by one whenever a build changes what a sidecar holds. A build reads its own save format only and refuses any other with a reason; don't add readers for older formats or optional trailing fields. Save format 1 started at 0.104; sidecars from 0.103 and earlier are refused.
+- **Save format** (`CoopSavePair.SaveFormat`): the `.coop` sidecar layout and every `IWorldState` saved in it. Bump it by one whenever a build changes what a sidecar holds. A build reads its own save format only and refuses any other with a reason; don't add readers for older formats or optional trailing fields. Format 2 starts at 0.115 with confirmed loose screw endpoints. Older co-op pairs are refused.
 - Record every bump in [CHANGELOG.md](CHANGELOG.md) under its version (and say when the save format changes). Don't tag code comments with versions; the changelog and git history hold that.
 
 ## Findings the code depends on

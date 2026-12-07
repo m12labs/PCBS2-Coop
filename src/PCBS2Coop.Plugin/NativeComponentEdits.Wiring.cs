@@ -110,6 +110,7 @@ internal sealed partial class NativeComponentEdits
     /// <summary>PCs we already tried to turn on during load, so a failed restore isn't repeated.</summary>
     private readonly HashSet<NetObjectId> _powerTried = new();
     private float _worldSeen = -1;
+    private const float SingleCableQuietSeconds = .125f;
     private const float QuietSeconds = 1f, ConnectTimeout = 600f, StepTimeout = 10f, PowerDelaySeconds = 8f, RestoreDelaySeconds = 4f, RestoreWindowSeconds = 90f;
 
     private void ResetWiring() { _wireRuns.Clear(); _powerTried.Clear(); _worldSeen = -1; }
@@ -245,6 +246,7 @@ internal sealed partial class NativeComponentEdits
         var pc = id.IsNone ? null : _coop.Objects.Model.Pcs.SingleOrDefault(p => p.Id == id);
         if (pc == null) return (null, "That PC isn't in the shared world.");
         if (Handler.Busy(pc.Id, _world.Local) is { } busy) return (null, busy);
+        if (_wireRuns.Any(run => run.Pc == id)) return (null, "This game is still showing the previous change.");
         return (pc, null);
     }
 
@@ -316,17 +318,26 @@ internal sealed partial class NativeComponentEdits
         if (choosing && now - l.Started < ConnectTimeout) l.Since = now;
         var busy = choosing || CablesBusy(mesh) ||
             (l.Request.Gesture == EditGesture.Power && Running(mesh) != l.Request.PowerOn && now - l.Started < PowerDelaySeconds);
-        if (busy) { l.QuietSince = 0; return; }
+        if (busy) { l.QuietSince = 0; l.SampledSingleCable = false; return; }
         if (l.QuietSince == 0) { l.QuietSince = now; return; }
-        if (now - l.QuietSince < QuietSeconds) return;
+        var quiet = now - l.QuietSince;
+        var early = quiet < QuietSeconds;
+        if (early)
+        {
+            if (quiet < SingleCableQuietSeconds || l.SampledSingleCable || l.Request.Gesture == EditGesture.Power) return;
+            l.SampledSingleCable = true;
+        }
         Wiring wiring;
         try { wiring = Diff(l.Before, Snapshot(mesh)); }
         catch (Exception e)
         {
+            if (early) return;
             _local = null; _cancel.Add(l.Token);
             _coop.ProjectionFailed($"This game's cable edit {l.Token} could not be shared", e);
             return;
         }
+        // The chooser can close before the cable exists. Only the requested, visible result can finish early.
+        if (early && !wiring.IsSingleCableChange(l.Request.Gesture, l.Request.Sku, l.Before.Powered)) return;
         if (wiring.Empty(l.Before.Powered))
         {
             Plugin.Logger.LogInfo($"[cables] edit {l.Token} ({l.Request.Gesture}) changed nothing; cancelling.");
@@ -352,8 +363,13 @@ internal sealed partial class NativeComponentEdits
 
     private void UpdateWireRuns()
     {
+        if (_wireRuns.Count == 0) return;
+        // The host may settle its next cable while the guest is still animating the last. Each replay
+        // takes a before/after snapshot, so two of them must not operate on the same PC at once.
+        var advancing = new HashSet<NetObjectId>();
         foreach (var run in _wireRuns.ToArray())
         {
+            if (!advancing.Add(run.Pc)) continue;
             bool more;
             try { more = run.Mesh != null && run.Steps.MoveNext(); }
             catch (Exception e) { run.Errors.Add(e.Message); more = false; }

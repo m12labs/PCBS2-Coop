@@ -10,6 +10,11 @@ The November acceptance record identifies which cases used normal controls, nati
 
 ## Workbench: building a PC ([phase 4](audit/phase-4.md), 4f)
 
+- [x] Side-panel screw movement, removal and outlines (0.115–0.116). The owner saw screw motion and a completed removal on both screens in 0.115 and confirmed the screw outlines in 0.116. Both 0.116 game logs show shared work on the four-screw side panel followed by its removal.
+- [x] Side-panel refit and a released screw pose (0.117). The owner confirmed normal side-panel refit and screw highlights, and reported that a partly loosened screw stayed in place when they stopped turning it.
+- [x] Same-screw handoff (0.120). The owner confirmed that two players could hand off a partially loosened screw with Auto-Screw off.
+- [ ] Shared side-panel screw conflicts and recovery. Repeat with Auto-Screw and Faster Installation off, one screw per player, and both choices of initiating player. Test both players aiming at the same screw and a guest leaving mid-turn. Check that the unfinished turn rolls back, completed screws stay loose, and outlines clear after leaving the workbench. Leave shared work before saving, then Continue and verify the loose screw is still loose.
+
 The owner passed the two-instance component-edit checklist and built a PC from start to finish. The follow-up runs cover the combined cases below.
 
 - [x] Build a full PC from an empty case (board, CPU, cooler, RAM, GPU, drives, PSU, fans), host and guest each (0.47, November 7, 2026. The host built PC 1000 and the guest built PC 1115. Both native part graphs matched for each build.)
@@ -24,6 +29,8 @@ The owner passed the two-instance component-edit checklist and built a PC from s
 - [x] Save, Exit, Continue after a build (0.47–0.48, November 7, 2026. Cold Continue initially refused the motherboard standoffs. Both fresh 0.48 games loaded the same pair with both completed builds and the saved empty RAM clip.)
 
 ## Workbench: cables and power ([phase 5](audit/phase-5.md), 5d)
+
+- [ ] Back-to-back ordinary leads (0.117). On one PC connect three GPU power leads in quick succession, moving to the next as soon as the native cable animation stops. Check for fewer "One moment, still finishing" messages and that all three leads appear on both games in order. Repeat with the other player as editor, then unplug a lead, cancel a cable choice, and verify a splitter still completes with its original lead reconnected.
 
 - [x] Plug in and unplug each cable type (24-pin, CPU 8-pin, GPU, SATA, fans, front panel/USB). Run acceptance-c checked 24-pin, GPU and fan in 0.27, CPU 8-pin, SATA data and power, and front panel in 0.29, and USB replay in 0.30 on November 5, 2026.
 - [x] Automatic PSU splitter when the second GPU needs more leads than the PSU has available (0.56–0.57, November 8, 2026). Host and guest each installed the second GPU. Both games showed the automatically fitted 3×8-pin splitter and all six leads. Cold Continue and a guest join restored the same native wiring. [Run record](audit/acceptance-2026-11-04.md#automatic-psu-splitter-during-gpu-assembly)
@@ -68,6 +75,9 @@ The owner passed the two-instance component-edit checklist and built a PC from s
 - [ ] Career tutorial guides (0.106): both players on the first job PC in work mode; one installs the GPU while the other is on that step. The other player's pointer, text and buttons go on to the PCI lock. Repeat for each step, with the roles swapped, and with the watching player's inventory open and closed.
 - [ ] Career panels and the first tutorial job: the other game shows a panel change only after the screws are done; stopping part-way keeps the panel; no tutorial outlines stay behind; the GPU install and PCI lock refit stay in sync (0.68; see the [0.68 checks](audit/phase-18.md#runtime-checks-for-068))
 - [ ] Career first tutorial job, second run: Uncle Tim's note on both games and gone once read; no flashing outlines after the pickups; PCI covers and the GPU shown after the screws; no out-of-sync after the GPU install or a PC reload (0.69; see the [0.69 checks](audit/phase-18.md#runtime-checks-for-069))
+- [ ] Career tutorial highlights after Continue (0.116). Save with a yellow tutorial target such as the PCI lock visible, return to the menu, then Continue and compare host and guest at the same step before attempting removal. Use `/outlines` while looking at the target on any game where the marker is missing. The owner saw missing highlights after one load and a visible PCI target in a new Career.
+- [x] Shared PCIe lock removal (0.118). The owner reported the live interaction passed, and both local logs show two PCIe locks removed after shared screw work.
+- [ ] PCIe lock refit and recovery (0.118). Refit the lock after installing the GPU, then repeat removal to check the native bracket fasteners and saved screw bindings. Test cold Continue and guest rejoin with a fitted lock once its screws have been bound.
 
 ## Delid table ([phase 9](audit/phase-9.md))
 
@@ -163,6 +173,9 @@ The initial p8a–p8m runs covered save and recovery. The follow-ups added the 3
 **Complete:** the owner confirmed on November 4, 2026 that Steam testing is complete.
 
 ## Everyday basics (quick regression after each update)
+
+- [x] Free Build tool options during play (0.119). The owner reported the shared pause-menu options worked.
+- [ ] Free Build tool options after reload (0.119). Toggle a tool, then Save, Continue, and rejoin to check that both games show the saved value.
 
 - [x] Host and guest join, see each other, chat works (0.34, November 5, 2026. Both avatars and names were visible and plain chat reached both games.)
 - [x] Spawn, pick up, drop, store and retrieve PCs (0.36–0.38, November 6, 2026. Real catalog, bench and cupboard gestures kept the same PC identities on both games.)

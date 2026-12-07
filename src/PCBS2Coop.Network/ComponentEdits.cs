@@ -64,6 +64,18 @@ public sealed record Wiring(IReadOnlyList<string> Removed, IReadOnlyList<CableFa
     /// <summary>Nothing changed, given the power state before the edit.</summary>
     public bool Empty(bool poweredBefore) => Removed.Count == 0 && Added.Count == 0 && Accessories.Count == 0 && Inventory.Count == 0 && Powered == poweredBefore;
 
+    /// <summary>A completed connection or disconnection with no accessory, inventory or power changes.</summary>
+    public bool IsSingleCableChange(EditGesture gesture, string target, bool poweredBefore)
+    {
+        if (Accessories.Count != 0 || Inventory.Count != 0 || Powered != poweredBefore) return false;
+        return gesture switch
+        {
+            EditGesture.Connect => Removed.Count == 0 && Added.Count == 1 && (Added[0].From == target || Added[0].To == target),
+            EditGesture.Unplug => Added.Count == 0 && Removed.Count == 1 && Removed[0] == target,
+            _ => false,
+        };
+    }
+
     internal void Write(NetDataWriter w)
     {
         w.Put(Removed.Count); foreach (var k in Removed) w.Put(k);

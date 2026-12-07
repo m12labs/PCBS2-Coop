@@ -27,7 +27,7 @@ public static class CoopSavePair
     /// sidecar holds, including any <see cref="IWorldState"/> layout. This build reads this format only; a sidecar of
     /// any other format is refused with a readable reason, never half-read.
     /// </summary>
-    public const int SaveFormat = 1;
+    public const int SaveFormat = 2;
     /// <summary>"PC2COOPS": every sidecar since save formats began.</summary>
     private const ulong Magic = 0x53504F4F43324350;
     /// <summary>"PC2PAIR" plus a digit: sidecars from before save formats (mod 0.103 and earlier), followed by the writer's

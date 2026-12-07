@@ -19,6 +19,11 @@ public sealed record PanelFinish(ulong Epoch, OperationId Token, NetObjectId Pc,
 public interface IPanelNative
 {
     string? CheckHost(in CommandContext ctx, PcFact pc, AssemblyResource slot, PanelCommand command);
+    IReadOnlyList<ScrewTravel> GetScrewTravel(PcFact pc, AssemblyResource slot) => Array.Empty<ScrewTravel>();
+    bool ShowsLooseScrews(PanelScrewWork work) => true;
+    void ScrewWorkStarted(PanelScrewWork work) { }
+    void ScrewMoved(NetObjectId pc, NetObjectId screw, ScrewPose pose) { }
+    void ScrewWorkEnded(PanelScrewWork work, bool remove) { }
     /// <summary>A request was accepted. The requester's game runs the game's own gesture; the other game waits for
     /// <see cref="Finished"/>.</summary>
     void Changed(in MutationContext ctx, PcFact pc, AssemblyResource slot, PanelCommand command);
@@ -34,7 +39,7 @@ public interface IPanelNative
 /// <para>Owner decision, November 10, 2026: Career panels need their screws turned by hand. The request holds
 /// the whole PC for the requester until their game reports the panel fully off or fully on (<see cref="Finish"/>). The
 /// other game shows the change only then. A gesture that stops part-way takes the change back.</para></summary>
-public sealed class CasePanelWorld : ICommandHandler
+public sealed partial class CasePanelWorld : ICanonicalCommandHandler, IChangeObserver
 {
     private const byte Request = 1, End = 2;
     private readonly ObjectWorld _objects;
@@ -58,12 +63,15 @@ public sealed class CasePanelWorld : ICommandHandler
         return w.CopyData();
     }
 
-    private static object Parse(NetDataReader r)
+    private static object Parse(NetDataReader r, bool canonical = false)
     {
         object c = r.GetByte() switch
         {
-            Request => new PanelCommand(r.GetULong(), NetObjectId.Read(r), NetObjectId.Read(r), r.GetULong(), r.GetString(1024)),
+            Request => ReadPanel(r, canonical),
             End => new PanelFinish(r.GetULong(), new OperationId((ActorSlot)r.GetByte(), r.GetUInt()), NetObjectId.Read(r), NetObjectId.Read(r), r.GetBool()),
+            TurnScrew => new PanelScrewInput(r.GetULong(), ReadOperation(r), NetObjectId.Read(r), r.GetFloat()),
+            ReleaseScrew => new PanelScrewInput(r.GetULong(), ReadOperation(r), NetObjectId.Read(r), null),
+            ResolveScrews => new PanelScrewResolution(ReadOperation(r), r.GetBool()),
             _ => throw new FormatException("Unknown case-panel action."),
         };
         if (r.AvailableBytes != 0) throw new FormatException("Trailing case-panel bytes.");
@@ -73,8 +81,10 @@ public sealed class CasePanelWorld : ICommandHandler
     public CommandVerdict Validate(in CommandContext ctx, NetDataReader payload)
     {
         var parsed = Parse(payload);
+        if (parsed is PanelScrewInput input) return VerifyScrewInput(ctx.Op.Actor, input);
+        if (parsed is PanelScrewResolution resolution) return VerifyResolution(ctx, resolution);
         if (parsed is PanelFinish f) return CheckFinish(ctx.Op.Actor, f, host: true, out _, out _) is { } why ? CommandVerdict.Reject(why) : CommandVerdict.Accept;
-        var c = (PanelCommand)parsed;
+        var c = ((PanelRequest)parsed).Command;
         var error = Check(ctx.Op.Actor, c, out var pc, out var slot);
         if (error == null)
         {
@@ -128,10 +138,14 @@ public sealed class CasePanelWorld : ICommandHandler
 
     public void Apply(in MutationContext ctx, NetDataReader payload)
     {
-        var parsed = Parse(payload);
+        var parsed = Parse(payload, canonical: true);
+        if (parsed is PanelScrewInput input) { ApplyScrewInput(ctx, input); return; }
+        if (parsed is PanelScrewResolution resolution) { ApplyResolution(resolution); return; }
         if (parsed is PanelFinish f) { ApplyFinish(ctx, f); return; }
-        var c = (PanelCommand)parsed;
+        var request = (PanelRequest)parsed;
+        var c = request.Command;
         if (Check(ctx.Op.Actor, c, out var pc, out var slot) is { } error) throw new InvalidDataException("Case panel change no longer applies: " + error);
+        if (request.Travel.Length != 0) { BeginScrews(ctx.Op, pc!, slot!, request.Travel); return; }
         // The panel's own resources keep their IDs; a refit shows new native instances in their fresh state, and every
         // change advances versions so an older callback can't act on them.
         var next = Toggle(pc!, slot!, c.Part);
@@ -167,6 +181,6 @@ public sealed class CasePanelWorld : ICommandHandler
         var carried = slot.Carries.ToHashSet(); var reset = fresh && part != "";
         return pc with { Resources = pc.Resources.Select(r =>
             r.Id == slot.Id ? r with { IntegralPart = part, Version = checked(r.Version + 1) } :
-            carried.Contains(r.Id) ? (reset ? r with { Open = false, Rotation = 0, Offset = 0 } : r) with { Version = checked(r.Version + 1) } : r).ToArray() };
+            carried.Contains(r.Id) ? (reset ? r with { Open = false, Rotation = 0, Offset = 0, ScrewReleased = false } : r) with { Version = checked(r.Version + 1) } : r).ToArray() };
     }
 }

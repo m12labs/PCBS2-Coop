@@ -306,6 +306,22 @@ internal static class ComponentEditTests
             "a cable commit carries a cable change; duplicates, empty inventory changes and broken route points are refused");
         var wiring = new Wiring(new[] { "PSU_FAN>FAN_1" }, new[] { Cable24 }, new[] { new AccessoryChange(AccessoryKind.Splitter, 0, "PSU_SPLITTER_3X6PIN") },
             new[] { new InventoryChange("cable/custom", -1) }, false);
+        var connected = Wiring.None with { Added = new[] { Cable24 } };
+        var unplugged = Wiring.None with { Removed = new[] { Cable24.Key } };
+        t.Check(connected.IsSingleCableChange(EditGesture.Connect, Cable24.From, false) &&
+            connected.IsSingleCableChange(EditGesture.Connect, Cable24.To, false) &&
+            unplugged.IsSingleCableChange(EditGesture.Unplug, Cable24.Key, false),
+            "the observed single cable matches the requested connector at either end or the exact unplugged cable");
+        t.Check(!Wiring.None.IsSingleCableChange(EditGesture.Connect, Cable24.From, false) &&
+            !connected.IsSingleCableChange(EditGesture.Connect, "another connector", false) &&
+            !unplugged.IsSingleCableChange(EditGesture.Unplug, "another cable", false),
+            "a closed chooser or unrelated cable change cannot finish the requested cable early");
+        t.Check(!wiring.IsSingleCableChange(EditGesture.Connect, Cable24.From, false) &&
+            !(connected with { Accessories = wiring.Accessories }).IsSingleCableChange(EditGesture.Connect, Cable24.From, false) &&
+            !(connected with { Inventory = wiring.Inventory }).IsSingleCableChange(EditGesture.Connect, Cable24.From, false) &&
+            !connected.IsSingleCableChange(EditGesture.Connect, Cable24.From, true) &&
+            !connected.IsSingleCableChange(EditGesture.Power, Cable24.From, false),
+            "splitters, inventory, power and multi-cable changes still need the full settle check");
         Send(l.Guest, ComponentEditWorld.Commit(G().Epoch, begin, EditResult.Wired(wiring)));
         t.Check(ge.Find(begin)?.Result?.Wiring is { } got && WiringBytes(got).SequenceEqual(WiringBytes(wiring)) &&
             hn.Calls.Last() == "committed Done NaN local=False" && Same(), "the cable change reaches the host's game to replay");

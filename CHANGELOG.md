@@ -4,6 +4,36 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.120 (December 3, 2026)
+
+- Letting go of a shared screw keeps its angle and depth and frees it for the other player. Players can still turn different screws at the same time.
+- The owner confirmed same-screw handoff in a two-player game with Auto-Screw off.
+
+## 0.119 (December 3, 2026)
+
+- Either player can change the tool switches in the Free Build pause menu, including Auto-Screw. The host orders the change, both games update their tool inventory and open options, and the native save carries the result. Finish a running PC edit before changing tools.
+
+## 0.118 (December 3, 2026)
+
+- Extends the shared panel-removal screw interaction to a fitted PCIe lock. The lock's own screws get stable IDs on first use. The game's native removal still handles the surrounding generated bracket screws. Existing format 2 co-op worlds can Continue.
+- The owner confirmed shared PCIe lock removal. Both local logs show shared turns and the native removal on two PCIe locks.
+
+## 0.117 (December 3, 2026)
+
+- Ordinary cable connections and disconnections share sooner once the game shows the expected cable change and goes idle. The previous wait remains for splitter, adapter, inventory and power changes. Cable replays on the same PC run in order. Two-player timing needs an in-game check.
+
+## 0.116 (December 3, 2026)
+
+- During shared panel removal, the game's screw outlines show which screws still need turning and which screw the local player is aiming at. The panel outline is hidden during that work, and the screw outlines clear when the work ends or the player leaves the bench.
+- The owner confirmed screw outlines in two local games. Both logs show the four-screw side panel removed after shared work.
+
+## 0.115 (December 3, 2026)
+
+- Two players can loosen different screws on a supported case panel. Either player starts the usual removal gesture. Both can then aim at a screw and hold the action button. The host orders the turns and removes the panel once all required screws are loose.
+- Leaving the workbench or disconnecting rolls back unfinished turns from that player. Confirmed loose screws stay loose and can be saved after leaving the shared work. Shared screw work starts with ordinary case-panel removal.
+- **Saves:** save format 2 stores confirmed loose screw endpoints. Co-op saves from 0.114 and earlier require a fresh co-op world.
+- All 1,040 automated checks passed. The Epic game build `c3b2df8d` loaded 0.115 and installed its hooks without logged errors. The owner saw screw movement on both screens and completed a side-panel removal in two local games on build `92d05e5a`.
+
 ## 0.114 (December 1, 2026)
 
 - Fixes Collect missing for the player who hadn't carried the job's PC back ("Go to PC" instead). The bench a PC had left kept that PC's old record on the other game, and the game's job check found that one first. The same fault could keep a job unfinished on the host after the client carried its PC back. A returned PC's job is now also checked at once, and a job finished on the host stays finished on the client.

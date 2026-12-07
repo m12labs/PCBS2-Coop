@@ -1,6 +1,6 @@
 # PCBS2 Co-op
 
-Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod lets you share a Free Build workshop: build, test and tune PCs together.
+Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod lets two players share a workshop: build, test and tune PCs together in Free Build, with Career in progress.
 
 [![GitHub stars](https://img.shields.io/github/stars/m12labs/PCBS2-Coop?style=flat)](https://github.com/m12labs/PCBS2-Coop/stargazers)
 [![GitHub open issues](https://img.shields.io/github/issues/m12labs/PCBS2-Coop)](https://github.com/m12labs/PCBS2-Coop/issues)
@@ -8,18 +8,17 @@ Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod let
 
 > **Early playtest.** Follow the instructions included in the playtest ZIP or [build from source](#installation) using your own copy of the game.
 
-**PCBS2 must be owned and launched through Epic Games Launcher.** The game is not sold on Steam. The mod's optional Steam integration makes joining and inviting friends easier; you still launch the game through Epic.
+**PCBS2 must be owned and launched through Epic Games Launcher.** Your friend joins with an **Epic join code** or your **IP address** (local network or direct IP).
 
 ## At a glance
 
 | Fact | Status |
 | --- | --- |
 | Players | **2 for now** (one host and one guest); goal: **up to 4 players** |
-| Joining | **Epic join codes** or **Direct IP** |
-| Epic Games invites | Optional overlay integration, pending in-game verification |
+| Joining | **Epic join code** or **IP address** (local network or direct IP) |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **1,032 passed** for version 0.114 |
-| Development version | **[0.114](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
+| Automated checks | **1,055 passed** for version 0.120 |
+| Development version | **[0.120](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
 | Platform | **Epic Games Launcher · Windows x64** |
 
 Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we’d welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
@@ -75,7 +74,7 @@ In your repository checkout, install the pinned BepInEx loader. The script verif
 .\scripts\Install-Loader.ps1
 ```
 
-Launch the game once through Epic Games Launcher and quit so BepInEx generates `BepInEx\interop`. Fetch and verify the pinned Steamworks dependency, then build and deploy the plugin to `<GameDir>\BepInEx\plugins\PCBS2Coop`.
+Launch the game once through Epic Games Launcher and quit so BepInEx generates `BepInEx\interop`. Fetch and verify the pinned build dependency, then build and deploy the plugin to `<GameDir>\BepInEx\plugins\PCBS2Coop`.
 
 ```powershell
 .\scripts\Get-Steamworks.ps1
@@ -93,7 +92,7 @@ To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or
 Launch PCBS2 through Epic Games Launcher, then open `<GameDir>\BepInEx\LogOutput.log` and look for:
 
 ```text
-[Info   :PCBS2 Coop] PCBS2 Coop 0.114 loaded.
+[Info   :PCBS2 Coop] PCBS2 Coop 0.120 loaded.
 ```
 
 The main menu also gains a **Co-op** entry above Options, and a GitHub icon with the mod version in the bottom row.
@@ -113,11 +112,9 @@ Starting the game and creating an Epic lobby passed on the Epic install. A guest
 
 **Building and configuring Epic support.** Extract the Epic Windows x64 C# SDK archive into `.local/eos-sdk` so `SDK/Source` and `SDK/Bin` are inside it. The build picks up the SDK automatically. Both PCs need the same EOS product, sandbox, and deployment. Put their settings in `BepInEx/config/PCBS2Coop.Eos.json` with keys `ProductId`, `SandboxId`, `DeploymentId`, `ClientId`, and `ClientSecret` from a desktop client policy.
 
-**Testing the Epic Friends overlay.** Link the client to an Epic Account Services application with basic profile, friends and presence permissions. Set `EnableEpicFriends` to `true` in the JSON and restart the game. Organization members can test before brand review. From **Join a Friend**, open **Epic Friends** to accept an invite. The host uses **Invite Epic Friends** in the pause menu.
+**Local network or direct IP.** The host picks **Direct IP** in Co-op Options and hosts as usual; the guest uses **Join by IP** with the host's IPv4 address and port. On a local network use the host's LAN address (`127.0.0.1` only reaches the same PC); allow the game through Windows Firewall on your private network if prompted, or forward the UDP port for direct-IP play outside your LAN.
 
-**Legacy Steam invites are available in source builds.** With the game closed, set `Method = LegacySteam` under `[Connection]` in `BepInEx/config/com.macery12.pcbs2coop.cfg` on both PCs. Keep Steam running alongside the Epic-launched game. After hosting, open the pause menu and click **Invite Friends**. The guest accepts the invite with PCBS2 open on its main menu. [Steam dependencies and App ID notes](third-party/Steamworks.md)
-
-The guest can join at any time while the host is in the workshop, and can leave and rejoin. For LAN, `127.0.0.1` only reaches the same PC; allow the game through Windows Firewall on your private network if prompted, or forward the UDP port for direct-IP play outside your LAN.
+The guest can join at any time while the host is in the workshop, and can leave and rejoin.
 
 **Saves.** Free Build worlds use `<GameDir>\Saves\Coop` and Career worlds use `<GameDir>\Saves\Coop\Career`. Each native save needs its matching `.coop` sidecar. Co-op saves have their own save format number (currently 1, since 0.104): a build loads saves in its own format only and tells you when a save is from another one. Co-op worlds saved by 0.103 or earlier can't be loaded; start a new world.
 
@@ -127,7 +124,7 @@ The host saves on an interval (Co-op Options, default 5 minutes), on Exit and fr
 
 **Shared PCs.** The host checks PC changes, which then happen on both screens. You can work on separate PCs at the same time, and your teammate's activity shows under their name.
 
-**Diagnostics for bug reports.** Release downloads don't include `PCBS2Coop.Diagnostics.dll`; development builds install it. If you're asked for diagnostics, put that file in `<GameDir>\BepInEx\plugins\PCBS2Coop` next to the `PCBS2Coop.dll` from the same build. Press **F1** on the main menu or in the workshop to open a live panel (the game keeps running). **F2** saves a zip to `<GameDir>\BepInEx\PCBS2Coop-diag\reports` with the logs, the mod's settings, the session and world state and the current co-op save. **F4** opens that folder. IP addresses, Steam and Epic IDs, player IDs and your Windows user name are masked in the text files; save files go in unchanged. Nothing is uploaded. For a problem between two games, both players save a zip. Checked in game on the main menu (panel, census and zip); use in the workshop is not checked yet.
+**Diagnostics for bug reports.** Release downloads don't include `PCBS2Coop.Diagnostics.dll`; development builds install it. If you're asked for diagnostics, put that file in `<GameDir>\BepInEx\plugins\PCBS2Coop` next to the `PCBS2Coop.dll` from the same build. Press **F1** on the main menu or in the workshop to open a live panel (the game keeps running). **F2** saves a zip to `<GameDir>\BepInEx\PCBS2Coop-diag\reports` with the logs, the mod's settings, the session and world state and the current co-op save. **F4** opens that folder. IP addresses, Epic IDs, player IDs and your Windows user name are masked in the text files; save files go in unchanged. Nothing is uploaded. For a problem between two games, both players save a zip. Checked in game on the main menu (panel, census and zip); use in the workshop is not checked yet.
 
 **Chat and /sync.** Press **Enter** in the workshop to type, **Enter** again to send and **Esc** to cancel; the game ignores your keys while you type. If a game can't show a change, its chip (top left) says **Out of sync** with a yellow triangle. Press **F8** twice or type `/sync` to fix it: the host saves the world and both games reload it, which takes a short loading screen. A guest's `/sync` asks the host first; the host answers with **F8** or **F9** (or `/yes`, `/no`). A red **!** in the chip means the mod logged an error; hold **F6** for details. A PC the guest is carrying goes to the storage cupboard during the reload. `/help` lists the commands.
 

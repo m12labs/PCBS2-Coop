@@ -6,6 +6,7 @@ Implementation status belongs in [docs/sync-progress.md](docs/sync-progress.md).
 
 ## Current position
 
+- The [four-player architecture plan](docs/four-player-plan.md) records the December 3, 2026 decisions for shared screw work, per-guest admission and repair, and the save-format cutoff. The current build still supports two players.
 - Broad static audit completed; asset/runtime verification and individual native-path gaps remain recorded in the audit.
 - Two players share the supported Free Build workshop over LAN or Steam. In 0.57, the automatic PSU splitter passed live and after cold Continue and guest admission, closing all 90 applicable gameplay checks. One Delidding table case is inapplicable. [Sync tracker](docs/sync-progress.md) · [Gameplay checklist](docs/needs_testing.md)
 - The gameplay pass covers standard building, cabling and power, tuning, save/rejoin, specialist tools, water cooling, customization and the workshop. The remaining Free Build work belongs to phases 13 and 14.

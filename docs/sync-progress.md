@@ -1,5 +1,17 @@
 # PCBS2 Co-op synchronization progress
 
+**December 3, 2026 — shared screw handoff, version 0.120.** Letting go releases ownership of a screw and preserves its live pose. The owner confirmed the handoff in a two-player game with Auto-Screw off. All 1,055 automated checks passed, including handoff and conflicting inputs. [Gameplay checklist](needs_testing.md#workbench-building-a-pc-phase-4-4f)
+
+**December 3, 2026 — shared Free Build tool options, version 0.119.** Either player can change pause-menu tool options through the host. The native inventory carries the settings into saves and joins. The owner confirmed the options work during play. Save, Continue and rejoin still need a live check. All 1,050 automated checks passed. [Gameplay checklist](needs_testing.md#everyday-basics-quick-regression-after-each-update)
+
+**December 3, 2026 — shared PCIe lock screws, version 0.118.** The first shared removal assigns stable bindings to the lock's own screws, and native teardown handles generated bracket hardware. The owner confirmed removal in two local games. Format 2 still applies. All 1,046 automated checks passed. PCIe lock refit and cold recovery remain open. [Gameplay checklist](needs_testing.md#workbench-building-a-pc-phase-4-4f)
+
+**December 3, 2026 — shorter cable waits, version 0.117.** An ordinary confirmed cable connection or disconnection uses a shorter idle wait. Cable replays on the same PC run in order. All 1,043 automated checks passed. [Two-player timing check](needs_testing.md#workbench-cables-and-power-phase-5-5d)
+
+**December 3, 2026 — side-panel follow-up, version 0.117.** The owner confirmed refitting, screw outlines, and a partway loosened screw staying where they stopped. Both local logs show successful shared removal for two-screw and four-screw panels. [Gameplay check](needs_testing.md#workbench-building-a-pc-phase-4-4f)
+
+**December 3, 2026 — shared panel screw removal, versions 0.115–0.116.** The owner confirmed shared side-panel screw motion, removal, and screw outlines in two local games. The tutorial PCI lock (`PCI_Plate`) used the existing removal path, which shows the result after the requester finishes. Same-screw contention and interrupted work still need live checks. Format 2 stores confirmed loose endpoints. [Four-player plan](four-player-plan.md) · [Gameplay check](needs_testing.md#workbench-building-a-pc-phase-4-4f)
+
 **December 1, 2026 — end of the first virus job, version 0.114.** Collect shows on both games, the virus scanner runs at one speed on both, and the "collect your pay" step no longer fails in every frame. Not run in game.
 
 **December 1, 2026 — co-op HUD, version 0.113.** The line at the top became a corner chip with error and out-of-sync icons, messages name who is busy with what, and F6/F8/F9 show details and sync. [Design](hud-redesign.md). Run on two local games: the chip, a clean start and a host sync. The line under the crosshair and the other messages are not seen in game yet. All 1,027 automated checks passed.

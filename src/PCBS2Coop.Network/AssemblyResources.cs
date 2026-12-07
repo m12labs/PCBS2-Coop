@@ -16,6 +16,8 @@ public sealed record AssemblyResource(NetObjectId Id, NetObjectId Parent, string
     /// <summary>Increment for every accepted occupancy/mechanical/dependency change, including a change back
     /// to an earlier value. This prevents an old callback from surviving an empty/filled/empty cycle.</summary>
     public ulong Version { get; init; }
+    /// <summary>A confirmed loose endpoint that must be restored when the native PC is rebuilt.</summary>
+    public bool ScrewReleased { get; init; }
     /// <summary>Resources changed together, such as a slot's automatically closed clips or linked pins.</summary>
     public IReadOnlyList<NetObjectId> Coupled { get; init; } = Array.Empty<NetObjectId>();
     /// <summary>Integral panels/covers and generated radiator fans may have ephemeral native PartInstances.
@@ -69,6 +71,7 @@ public static class AssemblyResources
                 if (r.Kind != AssemblyResourceKind.Slot || !r.Occupant.IsNone) Bad("Invalid integral case part.");
             }
             if (!float.IsFinite(r.Rotation) || !float.IsFinite(r.Offset)) Bad("Invalid mechanical state.");
+            if (r.ScrewReleased && (r.Kind != AssemblyResourceKind.Screw || r.Offset <= 0)) Bad("Invalid released screw.");
             if (r.Kind == AssemblyResourceKind.Slot)
             {
                 if ((!r.Occupant.IsNone && !parts.Contains(r.Occupant)) || r.Occupant == r.Parent ||
@@ -212,7 +215,7 @@ public static class AssemblyResources
     internal static void Write(NetDataWriter w, AssemblyResource r)
     {
         w.Put((byte)r.Kind); r.Id.Write(w); r.Parent.Write(w); w.Put(r.Binding); w.Put(r.NativeType); w.Put(r.Version);
-        r.Occupant.Write(w); w.Put(r.Open); w.Put(r.Rotation); w.Put(r.Offset);
+        r.Occupant.Write(w); w.Put(r.Open); w.Put(r.Rotation); w.Put(r.Offset); w.Put(r.ScrewReleased);
         w.Put(r.Dependencies.Count); foreach (var d in r.Dependencies) d.Write(w);
         w.Put(r.Coupled.Count); foreach (var d in r.Coupled) d.Write(w);
         w.Put(r.IntegralPart);
@@ -224,7 +227,7 @@ public static class AssemblyResources
     {
         var kind = (AssemblyResourceKind)r.GetByte(); var id = NetObjectId.Read(r); var parent = NetObjectId.Read(r);
         var binding = r.GetString(1024); var type = r.GetString(1024); var version = r.GetULong(); var occupant = NetObjectId.Read(r);
-        var open = r.GetBool(); var rotation = r.GetFloat(); var offset = r.GetFloat(); var n = r.GetInt();
+        var open = r.GetBool(); var rotation = r.GetFloat(); var offset = r.GetFloat(); var released = r.GetBool(); var n = r.GetInt();
         if (n is < 0 or > MaxClaimResources) Bad("Invalid dependency count.");
         var dependencies = new NetObjectId[n]; for (var i = 0; i < n; i++) dependencies[i] = NetObjectId.Read(r);
         var c = r.GetInt(); if (c is < 0 or > MaxClaimResources) Bad("Invalid coupled resource count.");
@@ -236,7 +239,7 @@ public static class AssemblyResources
         var cn = r.GetInt(); if (cn is < 0 or > MaxClaimResources) Bad("Invalid panel-carried resource count.");
         var carries = new NetObjectId[cn]; for (var i = 0; i < cn; i++) carries[i] = NetObjectId.Read(r);
         return new(id, parent, binding, type, kind, occupant, open, rotation, offset, dependencies)
-            { Version = version, Coupled = linked, IntegralPart = integral, LoadCloses = closes, IntegralHome = home, Carries = carries };
+            { Version = version, ScrewReleased = released, Coupled = linked, IntegralPart = integral, LoadCloses = closes, IntegralHome = home, Carries = carries };
     }
 
     private static void Text(string s)

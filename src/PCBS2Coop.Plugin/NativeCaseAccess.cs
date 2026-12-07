@@ -15,7 +15,7 @@ namespace PCBS2Coop;
 /// including Career's hand-turned screws. The requester then reports the panel finished (or taken back when the gesture
 /// stopped with the panel as it was), and only then does the other game show it.
 /// </summary>
-internal sealed class NativeCaseAccess : IPanelNative
+internal sealed partial class NativeCaseAccess : IPanelNative
 {
     private sealed class Request
     {
@@ -51,14 +51,17 @@ internal sealed class NativeCaseAccess : IPanelNative
     {
         _coop = coop; _world = world;
         Handler = new CasePanelWorld(coop.Objects.Model, coop.Activity, this);
-        world.Accepted += (OperationId op, ulong revision) => _pending.Remove(op);
+        world.Observe(Handler);
+        world.Accepted += (OperationId op, ulong revision) =>
+        { _pending.Remove(op); if (_screwInputPending == op) _screwInputPending = null; };
         world.Rejected += OnRejected;
-        world.GenerationStarted += (uint generation, string reason) => { _pending.Clear(); _finishing.Clear(); _waiting.Clear(); };
+        world.GenerationStarted += (uint generation, string reason) =>
+        { _pending.Clear(); _finishing.Clear(); _waiting.Clear(); ResetScrewInput(); Handler.ResetScrewWork(); };
     }
 
     private bool Active => _world.Admitted && _world.Divergence == null && _coop.Objects.Initialized && _coop.Activity.Get(_world.Local) != null;
     /// <summary>A panel request is waiting for the host: saves and snapshots wait for it.</summary>
-    internal bool Busy => _pending.Count > 0 || _finishing.Count > 0 || _waiting.Count > 0;
+    internal bool Busy => _pending.Count > 0 || _finishing.Count > 0 || _waiting.Count > 0 || Handler.ScrewPreparations.Count > 0;
     /// <summary>A panel change the other player started isn't shown here yet.</summary>
     internal bool ShowingOther => _waiting.Count > 0;
 
@@ -84,6 +87,7 @@ internal sealed class NativeCaseAccess : IPanelNative
         var slot = comp?.Slot;
         var (pc, fact) = Shared(slot);
         if (fact == null) return _coop.Edits.RequestRemove(comp, gesture, replay);
+        if (Handler.ScrewPreparations.Any(work => work.Pc == pc.Id && work.Slot == fact.Id)) return false;
         if (fact.IntegralPart == "") { Refuse("That panel is already off in the shared world."); return false; }
         return Submit(new Request { Pc = pc.Id, Slot = fact.Id, Remove = true, Replay = replay, Work = CurrentState },
             CasePanelWorld.Remove(_coop.Activity.Get(_world.Local)!.Epoch, pc.Id, fact.Id, fact.Version), $"removal of {slot.name}");
@@ -131,6 +135,13 @@ internal sealed class NativeCaseAccess : IPanelNative
     private void OnRejected(OperationId op, RejectReason reason, string text)
     {
         if (op.Actor != _world.Local) return;
+        if (_screwInputPending == op) { _screwInputPending = null; return; }
+        if (_resolvingScrews is { } work)
+        {
+            _failedScrewResolution = work;
+            Refuse(text);
+            return;
+        }
         if (_submitting == null && !_pending.Remove(op)) return;
         Refuse(text);
     }
@@ -143,6 +154,7 @@ internal sealed class NativeCaseAccess : IPanelNative
     {
         var slot = _coop.Objects.Assembly.NativeFor(pc.Id, fact.Id)?.TryCast<Slot>();
         if (!PanelSlot(slot)) return "That panel is missing on the host's game.";
+        if (_coop.Replays.Running(slot.GetCase())) return "The host's game is still showing the previous change.";
         var comp = slot.GetComponent();
         if (comp != null && NativeAssembly.IsPreview(comp)) comp = null;
         if (c.Remove)
@@ -298,6 +310,7 @@ internal sealed class NativeCaseAccess : IPanelNative
     /// reports it and the PC is rebound. The other player's change waits while they still hold the PC.</summary>
     public void Update()
     {
+        UpdateScrews();
         var now = Time.realtimeSinceStartup;
         foreach (var (token, (pcId, slotId)) in _waiting.ToArray())
         {

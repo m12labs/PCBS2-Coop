@@ -160,6 +160,7 @@ public static class CommandTypes
     public const ushort Day = 22;
     /// <summary>Phase 17e: tutorial progress either player moves (<see cref="OnboardingWorld"/>).</summary>
     public const ushort Onboarding = 23;
+    public const ushort FreebuildTool = 24;
 }
 
 /// <summary>One actor's pointer on a shared PC monitor. Coordinates are fractions of that PC's desktop

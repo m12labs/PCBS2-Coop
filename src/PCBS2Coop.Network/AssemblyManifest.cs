@@ -74,6 +74,8 @@ public sealed class AssemblyManifest : ICanonicalCommandHandler
             var fact = new AssemblyResource(ids[i], r.Parent, r.Binding, r.NativeType, r.Kind, r.Occupant, r.Open, r.Rotation, r.Offset, Links(r.Guards))
                 { Coupled = Links(r.Coupled), IntegralPart = r.IntegralPart, LoadCloses = Links(r.LoadCloses), IntegralHome = r.IntegralHome, Carries = Links(r.Carries) };
             if (!old.TryGetValue((r.Parent, r.Binding, r.NativeType, r.Kind), out var prior)) return fact;
+            if (prior.ScrewReleased && prior.Rotation == fact.Rotation && prior.Offset == fact.Offset)
+                fact = fact with { ScrewReleased = true };
             // A panel the host's game shows removed keeps what it carries, dormant, so a later refit restores the same IDs.
             // Its slot also keeps its links to those carried resources (the panel's screws): a refit shows them again, and
             // a capture between the removal and the refit must not lose them (game run p8k).
@@ -84,7 +86,7 @@ public sealed class AssemblyManifest : ICanonicalCommandHandler
                     Dependencies = Merge(fact.Dependencies, prior.Dependencies.Where(carried.Contains)),
                     Coupled = Merge(fact.Coupled, prior.Coupled.Where(carried.Contains)) };
             }
-            var same = prior.Occupant == fact.Occupant && prior.Open == fact.Open && prior.Rotation == fact.Rotation && prior.Offset == fact.Offset &&
+            var same = prior.Occupant == fact.Occupant && prior.Open == fact.Open && prior.Rotation == fact.Rotation && prior.Offset == fact.Offset && prior.ScrewReleased == fact.ScrewReleased &&
                 prior.IntegralPart == fact.IntegralPart && prior.Dependencies.SequenceEqual(fact.Dependencies) && prior.Coupled.SequenceEqual(fact.Coupled) &&
                 prior.LoadCloses.SequenceEqual(fact.LoadCloses) && prior.IntegralHome == fact.IntegralHome && prior.Carries.SequenceEqual(fact.Carries);
             return fact with { Version = same ? prior.Version : checked(prior.Version + 1) };

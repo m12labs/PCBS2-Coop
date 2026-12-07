@@ -98,7 +98,7 @@ public sealed class ObjectWorld : IWorldState
                 foreach (var r in pc.Resources)
                     if (oldResources.TryGetValue(r.Id, out var old) && (r.Version < old.Version ||
                         (r.Version == old.Version && (r.Occupant != old.Occupant || r.Open != old.Open ||
-                            r.Rotation != old.Rotation || r.Offset != old.Offset || r.IntegralPart != old.IntegralPart ||
+                            r.Rotation != old.Rotation || r.Offset != old.Offset || r.ScrewReleased != old.ScrewReleased || r.IntegralPart != old.IntegralPart ||
                             !r.Dependencies.SequenceEqual(old.Dependencies) || !r.Coupled.SequenceEqual(old.Coupled) ||
                             !r.LoadCloses.SequenceEqual(old.LoadCloses) || r.IntegralHome != old.IntegralHome || !r.Carries.SequenceEqual(old.Carries)))))
                         Bad("An assembly change must advance its resource version.");

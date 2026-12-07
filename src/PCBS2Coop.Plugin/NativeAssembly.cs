@@ -268,6 +268,7 @@ internal sealed class NativeAssembly : IAssemblyNative
         MainThread();
         if (mesh == null || pc.Resources.Count == 0) return;
         var scan = Scan(pc, mesh, save);
+        if (rebind && RestoreScrewPoses(pc, scan.Rows)) scan = Scan(pc, mesh, save);
         Check(pc, scan.Templates, scan.Locks);
         CheckProfile(pc, save);
         if (!rebind && _bindings.TryGetValue(pc.Id, out var prior) && prior.Mesh != null && prior.Mesh.Pointer == mesh.Pointer)
@@ -284,15 +285,34 @@ internal sealed class NativeAssembly : IAssemblyNative
     internal void Bind(PcFact pc, Case mesh, ComputerSave save)
     {
         MainThread(); if (mesh == null || pc.Resources.Count == 0) return;
-        var scan = Scan(pc, mesh, save); Check(pc, scan.Templates, scan.Locks); CheckProfile(pc, save);
+        var scan = Scan(pc, mesh, save);
+        if (RestoreScrewPoses(pc, scan.Rows)) scan = Scan(pc, mesh, save);
+        Check(pc, scan.Templates, scan.Locks); CheckProfile(pc, save);
         var rows = scan.Rows.ToDictionary(r => (r.Parent, r.Key));
         var dormant = Ignored(pc, scan.Locks);
         _bindings[pc.Id] = new(mesh, pc.Resources.Where(r => !dormant.Contains(r.Id)).ToDictionary(r => r.Id,
             r => (rows[(r.Parent, r.Binding)].Native, rows[(r.Parent, r.Binding)].OccupantMesh)));
     }
 
-    /// <summary>Model resources this game doesn't show: those on a removed panel (4d case access) and a fitted PCI lock's
-    /// screws.</summary>
+    private static bool RestoreScrewPoses(PcFact pc, IReadOnlyList<Row> rows)
+    {
+        // The manual and automatic refits can stop a tight screw at different rotations. A tight PCI lock
+        // screw gets the agreed rotation, while an unexpected change in depth still fails the assembly check.
+        var poses = pc.Resources.Where(r => r.ScrewReleased || r.Offset == 0 && r.Binding.StartsWith(PciLockScrewPrefix, StringComparison.Ordinal))
+            .ToDictionary(r => (r.Parent, r.Binding));
+        if (poses.Count == 0) return false;
+        var changed = false;
+        foreach (var row in rows)
+            if (poses.TryGetValue((row.Parent, row.Key), out var fact) && (fact.ScrewReleased || fact.Offset == row.Offset) &&
+                (fact.Rotation != row.Rotation || fact.Offset != row.Offset) && row.Native.TryCast<Screw>() is { } screw)
+            {
+                NativeCaseAccess.ShowScrewPose(screw, new(fact.Rotation, fact.Offset));
+                changed = true;
+            }
+        return changed;
+    }
+
+    /// <summary>Resources on removed panels and old PCI lock screw bindings that the native game cannot match.</summary>
     private static HashSet<NetObjectId> Ignored(PcFact pc, HashSet<(NetObjectId, string)> locks)
     {
         var ignored = AssemblyResources.Dormant(pc);
@@ -300,12 +320,56 @@ internal sealed class NativeAssembly : IAssemblyNative
         foreach (var r in pc.Resources)
         {
             if (r.Kind == AssemblyResourceKind.Slot && r.IntegralPart != "" && locks.Contains((r.Parent, r.Binding)))
-                foreach (var id in r.Carries) if (byId.TryGetValue(id, out var c) && c.Kind == AssemblyResourceKind.Screw) ignored.Add(id);
+                foreach (var id in r.Carries)
+                    if (byId.TryGetValue(id, out var c) && c.Kind == AssemblyResourceKind.Screw && !c.Binding.StartsWith(PciLockScrewPrefix, StringComparison.Ordinal))
+                        ignored.Add(id);
         }
         return ignored;
     }
 
     private static bool BracketScrew(string name) => name.StartsWith("screwStandoff", StringComparison.OrdinalIgnoreCase);
+    private const string PciLockScrewPrefix = "Screw:@pci-lock/";
+
+    internal static string PciLockScrewBinding(string slot, ComponentPC panel, Screw screw)
+    {
+        if (screw == null || BracketScrew(screw.name) || !screw.transform.IsChildOf(panel.transform)) return null;
+        var path = new Stack<string>();
+        for (var node = screw.transform; node.Pointer != panel.transform.Pointer; node = node.parent)
+        {
+            // A generated bracket fastener can enter or leave this hierarchy and shift sibling indices.
+            var sameName = 0;
+            for (var i = 0; i < node.GetSiblingIndex(); i++)
+                if (node.parent.GetChild(i).name == node.name) sameName++;
+            path.Push(node.name + "[" + sameName + "]");
+        }
+        var component = Array.FindIndex(screw.gameObject.GetComponents<Screw>().ToArray(), s => s.Pointer == screw.Pointer);
+        if (component < 0) return null;
+        return PciLockScrewPrefix + slot + "/" + string.Join("/", path) + "#" + component;
+    }
+
+    internal void BindPanelScrews(PcFact pc, AssemblyResource slot, IReadOnlyList<ScrewWork> screws)
+    {
+        if (screws.All(s => NativeFor(pc.Id, s.Id) != null)) return;
+        var panel = NativeFor(pc.Id, slot.Id)?.TryCast<Slot>()?.GetComponent();
+        if (panel == null || panel.UIName != CasePartName.PCILock || !_bindings.TryGetValue(pc.Id, out var binding))
+            throw new InvalidDataException("The PCI lock isn't bound on this game.");
+        var native = new Dictionary<string, Screw>(StringComparer.Ordinal);
+        foreach (var screw in panel.GetScrews())
+            if (PciLockScrewBinding(slot.Binding, panel, screw) is { } key) native.Add(key, screw);
+        var pending = new List<(AssemblyResource Fact, Screw Native)>();
+        foreach (var screw in screws)
+        {
+            var fact = pc.Resources.Single(r => r.Id == screw.Id);
+            if (!native.TryGetValue(fact.Binding, out var found) || found.GetIl2CppType().FullName != fact.NativeType || found.m_offset != fact.Offset)
+                throw new InvalidDataException($"The PCI lock screw at {fact.Binding} differs on this game.");
+            pending.Add((fact, found));
+        }
+        foreach (var (fact, screw) in pending)
+        {
+            if (screw.m_rotation != fact.Rotation) NativeCaseAccess.ShowScrewPose(screw, new(fact.Rotation, fact.Offset));
+            binding.Resources[fact.Id] = (screw, 0);
+        }
+    }
 
     private static void Check(PcFact pc, IReadOnlyList<AssemblyTemplate> actual, HashSet<(NetObjectId, string)> locks)
     {
@@ -485,20 +549,13 @@ internal sealed class NativeAssembly : IAssemblyNative
             if (fitted != null && !Preview(fitted) && observed.m_slotType is Slot.SlotType.CASE_PART_REQUIRED or Slot.SlotType.CASE_PART_OPTIONAL && Integral(fitted) != "")
                 panels.Add(fitted.transform.Pointer);
         }
-        // Owner decision, November 12, 2026: bracket screws aren't shared. The game makes the screws that hold a PCI
-        // card ("screwStandoff ...", Slot.InstantiatePCIScrews) and deletes the ones a fitted PCI lock covers
-        // (Slot.RemoveContainedScrews) only when a player fits a part, never when a PC loads, and moves them into a PCI lock
-        // shown the load way. So each game handles them, and the PCI lock's own screws, itself.
+        // Bracket screws can be missing or reparented under the lock depending on how the PC was built or loaded.
+        // A lock's own screws enter the manifest on first shared removal, so existing worlds bind as before.
         var locks = new HashSet<IntPtr>();
         foreach (var observed in nativeSlots)
         {
             var fitted = observed.GetComponent();
             if (fitted != null && panels.Contains(fitted.transform.Pointer) && fitted.UIName == CasePartName.PCILock) locks.Add(fitted.transform.Pointer);
-        }
-        bool UnderLock(Transform node)
-        {
-            for (var t = node.parent; t != null && t.Pointer != mesh.transform.Pointer; t = t.parent) if (locks.Contains(t.Pointer)) return true;
-            return false;
         }
         var unshared = new HashSet<IntPtr>();
         var rows = new List<Row>();
@@ -512,15 +569,16 @@ internal sealed class NativeAssembly : IAssemblyNative
             .OrderBy(s => Mathf.RoundToInt(s.Position.x * 10000)).ThenBy(s => Mathf.RoundToInt(s.Position.y * 10000))
             .ThenBy(s => Mathf.RoundToInt(s.Position.z * 10000))
             .Select((s, index) => (s.Pointer, Key: StandoffBinding(index))).ToDictionary(s => s.Pointer, s => s.Key);
-        void Add(Component native, AssemblyResourceKind kind, NetObjectId occupant, long occupantMesh, bool open = false, float rotation = 0, float offset = 0)
+        void Add(Component native, AssemblyResourceKind kind, NetObjectId occupant, long occupantMesh, bool open = false,
+            float rotation = 0, float offset = 0, string binding = null, NetObjectId? parent = null)
         {
             var owner = Owner(native.transform);
             var indices = kind == AssemblyResourceKind.Slot ? native.gameObject.GetComponents<Slot>().Select(c => c.Pointer).ToArray()
                 : kind == AssemblyResourceKind.Screw ? native.gameObject.GetComponents<Screw>().Select(c => c.Pointer).ToArray()
                 : native.gameObject.GetComponents<CPin>().Select(c => c.Pointer).ToArray();
-            if (!standoffs.TryGetValue(native.Pointer, out var key))
-                key = kind + ":" + RelativePath(native.transform, owner.Root, panels) + "#" + Array.IndexOf(indices, native.Pointer);
-            rows.Add(new(native, owner.Root, owner.Id, key, kind, occupant, occupantMesh, open, rotation, offset));
+            if (binding == null && !standoffs.TryGetValue(native.Pointer, out binding))
+                binding = kind + ":" + RelativePath(native.transform, owner.Root, panels) + "#" + Array.IndexOf(indices, native.Pointer);
+            rows.Add(new(native, owner.Root, parent ?? owner.Id, binding, kind, occupant, occupantMesh, open, rotation, offset));
         }
         foreach (var slot in nativeSlots)
         {
@@ -535,10 +593,16 @@ internal sealed class NativeAssembly : IAssemblyNative
             if (pin.IsAnimating()) throw new InvalidDataException("A latch/socket is still animating.");
             Add(pin, pin.TryCast<AM3Slot>() != null || pin.TryCast<LGASlot>() != null ? AssemblyResourceKind.Socket : AssemblyResourceKind.Pin, default, 0, pin.IsOpen());
         }
+        var lockRows = rows.Where(r => r.Panel != null && locks.Contains(r.Panel.transform.Pointer)).ToArray();
+        var sharedLockScrews = pc.Resources.Where(r => r.Binding.StartsWith(PciLockScrewPrefix, StringComparison.Ordinal))
+            .Select(r => (r.Parent, r.Binding)).ToHashSet();
         foreach (var screw in nativeScrews)
         {
-            if (BracketScrew(screw.name) || UnderLock(screw.transform)) { unshared.Add(screw.Pointer); continue; }
-            Add(screw, AssemblyResourceKind.Screw, default, 0, rotation: screw.m_rotation, offset: screw.m_offset);
+            if (BracketScrew(screw.name)) { unshared.Add(screw.Pointer); continue; }
+            var pciLock = lockRows.FirstOrDefault(r => screw.transform.IsChildOf(r.Panel.transform));
+            var key = pciLock == null || sharedLockScrews.Count == 0 ? null : PciLockScrewBinding(pciLock.Key, pciLock.Panel, screw);
+            if (pciLock != null && !sharedLockScrews.Contains((pciLock.Parent, key))) { unshared.Add(screw.Pointer); continue; }
+            Add(screw, AssemblyResourceKind.Screw, default, 0, rotation: screw.m_rotation, offset: screw.m_offset, binding: key, parent: pciLock?.Parent);
         }
         rows = rows.OrderBy(r => r.Parent.Value).ThenBy(r => r.Key, StringComparer.Ordinal).ToList();
         var indicesByPointer = rows.Select((r, i) => (r.Native.Pointer, Index: i)).ToDictionary(r => r.Pointer, r => r.Index);
@@ -612,7 +676,7 @@ internal sealed class NativeAssembly : IAssemblyNative
                     .Where(x => x.j != i && x.x.Native.transform.IsChildOf(r.Panel.transform)).Select(x => x.j).ToArray(),
             };
         }).ToArray();
-        var lockSlots = rows.Where(r => r.Panel != null && locks.Contains(r.Panel.transform.Pointer)).Select(r => (r.Parent, r.Key)).ToHashSet();
+        var lockSlots = lockRows.Select(r => (r.Parent, r.Key)).ToHashSet();
         return (rows, templates, lockSlots);
     }
 

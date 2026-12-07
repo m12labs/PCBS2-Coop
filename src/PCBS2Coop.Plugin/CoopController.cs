@@ -61,6 +61,7 @@ internal sealed partial class CoopController
     public NativeWorkstations Workstations { get; private set; }
     public NativeMechanisms Mechanisms { get; private set; }
     public NativeCaseAccess Panels { get; private set; }
+    public NativeFreebuildTools FreebuildTools { get; private set; }
     /// <summary>The game's own install/removal animations for the other player's edits (task 4e).</summary>
     public NativeEditReplay Replays { get; } = new();
     /// <summary>Host-ordered component installs and removals (task 4e, command 9).</summary>
@@ -972,6 +973,7 @@ internal sealed partial class CoopController
         Workstations = new NativeWorkstations(this, world);
         Mechanisms = new NativeMechanisms(this, world);
         Panels = new NativeCaseAccess(this, world);
+        FreebuildTools = new NativeFreebuildTools(this, world);
         Edits = new NativeComponentEdits(this, world);
         Bios = new NativeBios(this, world);
         Software = new NativeSoftwareSync(this, world);
@@ -1003,6 +1005,7 @@ internal sealed partial class CoopController
         world.Register(CommandTypes.AssemblyManifest, Objects.Assembly.Handler);
         world.Register(CommandTypes.Mechanism, Mechanisms.Handler);
         world.Register(CommandTypes.CasePanel, Panels.Handler);
+        world.Register(CommandTypes.FreebuildTool, FreebuildTools.Handler);
         world.Register(CommandTypes.ComponentEdit, Edits.Handler);
         world.Register(CommandTypes.Bios, Bios.Handler);
         world.Register(CommandTypes.Software, Software.Handler);

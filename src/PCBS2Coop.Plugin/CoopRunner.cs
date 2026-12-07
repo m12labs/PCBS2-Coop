@@ -72,6 +72,8 @@ public sealed class CoopRunner : MonoBehaviour
         DiagnosticsHooks.RaiseUpdated(this);
     }
 
+    private void LateUpdate() => Coop?.Panels?.UpdateScrewOutlines();
+
     private void OnApplicationQuit()
     {
         try { Coop?.OnQuit(); }

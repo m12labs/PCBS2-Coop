@@ -5,7 +5,12 @@ using PCBS2Coop.Network;
 internal sealed class FakePanelNative : IPanelNative
 {
     public Func<PanelCommand, string?> Host = _ => null;
+    public IReadOnlyList<ScrewTravel> Travel = Array.Empty<ScrewTravel>();
     public readonly List<string> Calls = new();
+    public readonly Dictionary<NetObjectId, ScrewPose> Poses = new();
+    public IReadOnlyList<ScrewTravel> GetScrewTravel(PcFact pc, AssemblyResource slot) => Travel;
+    public void ScrewMoved(NetObjectId pc, NetObjectId screw, ScrewPose pose) => Poses[screw] = pose;
+    public void ScrewWorkEnded(PanelScrewWork work, bool remove) => Calls.Add($"shared {work.Slot.Value} remove={remove}");
     public string? CheckHost(in CommandContext ctx, PcFact pc, AssemblyResource slot, PanelCommand c) => Host(c);
     public void Changed(in MutationContext ctx, PcFact pc, AssemblyResource slot, PanelCommand c) =>
         Calls.Add($"{slot.Id.Value}={(c.Remove ? "off" : c.Part)} local={ctx.FromLocalPlayer}");
@@ -231,5 +236,113 @@ internal static class PanelTests
         Bad(r => r with { Carries = new[] { Id(10) } }, 10, "a panel can't carry itself");
         var live = P(ho); var changed = live with { Resources = live.Resources.Select(r => r.Id == Id(17) ? r with { IntegralHome = "case/Other2" } : r).ToArray() };
         t.Check(Throws(() => ho.Replace(ho.WorldId, ho.NextId, ho.Locations, new[] { changed }, ho.Retired)), "changing a panel's home requires a version advance");
+        SharedScrews(t);
+    }
+
+    private static void SharedScrews(Checker t)
+    {
+        t.Section("Case panels: two players share and hand off screws");
+        var link = new FakeLink(); var hostPc = new ObjectWorld(); var guestPc = new ObjectWorld();
+        var hostActivity = new ActivityWorld(hostPc); var guestActivity = new ActivityWorld(guestPc);
+        var hostNative = new FakePanelNative { Travel = new[] { new ScrewTravel(Id(11), .04f), new ScrewTravel(Id(12), .04f) } };
+        var guestNative = new FakePanelNative();
+        var hostPanels = new CasePanelWorld(hostPc, hostActivity, hostNative);
+        var guestPanels = new CasePanelWorld(guestPc, guestActivity, guestNative);
+        void Register(WorldSync world, ObjectWorld objects, ActivityWorld activity, CasePanelWorld panels)
+        {
+            world.RegisterState(objects); world.RegisterState(activity);
+            world.Register(CommandTypes.ActorActivity, activity); world.Register(CommandTypes.CasePanel, panels);
+            world.Observe(panels);
+        }
+        Register(link.Host, hostPc, hostActivity, hostPanels); Register(link.Guest, guestPc, guestActivity, guestPanels);
+        link.Host.BeginGeneration("shared screws");
+        var host = PlayerId.New(); var guest = PlayerId.New();
+        hostPc.Replace(Guid.NewGuid(), 19, new[] { new LocationFact(Id(1), "A") }, new[] { Fixture(host) }, new[] { Id(6), Id(7), Id(9) });
+        OperationId Send(WorldSync world, byte[] payload, ushort type = CommandTypes.CasePanel)
+        { world.Submit(type, payload, out var op); link.Flush(); return op; }
+        ActorActivity H() => hostActivity.Get(ActorSlot.Host)!;
+        ActorActivity G() => guestActivity.Get(ActorSlot.Guest)!;
+        AssemblyResource Fact(ObjectWorld world, ulong id) => world.Pcs.Single().Resources.Single(r => r.Id == Id(id));
+        Send(link.Host, ActivityWorld.Presence(ActorSlot.Host, host), CommandTypes.ActorActivity);
+        Send(link.Host, ActivityWorld.Presence(ActorSlot.Guest, guest), CommandTypes.ActorActivity);
+        link.Join();
+        Send(link.Host, ActivityWorld.Work(H(), Id(2)), CommandTypes.ActorActivity);
+        Send(link.Guest, ActivityWorld.Work(G(), Id(2)), CommandTypes.ActorActivity);
+        var token = Send(link.Host, CasePanelWorld.Remove(H().Epoch, Id(2), Id(10), 0));
+        t.Check(Fact(guestPc, 10).IntegralPart == "case/LeftLid" && guestPanels.ScrewPreparations.Single().Screws.Count == 2,
+            "the canonical host screw set opens shared work while the panel stays fitted");
+        Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, Id(11), ScrewWork.MaxStep));
+        var firstPose = hostNative.Poses[Id(11)];
+        Send(link.Guest, CasePanelWorld.Turn(G().Epoch, token, Id(11), ScrewWork.MaxStep));
+        t.Check(link.GuestRejected.Last().Text.Contains("in use"), "the other player cannot turn an already claimed screw");
+        Send(link.Guest, CasePanelWorld.ReleaseTurn(G().Epoch, token, Id(11)));
+        t.Check(link.GuestRejected.Last().Text.Contains("not turning"), "a player cannot release another player's screw");
+        Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, Id(12), ScrewWork.MaxStep));
+        t.Check(link.HostRejected.Last().Text.Contains("first"), "a player must release their first screw before turning a second");
+        Send(link.Guest, CasePanelWorld.Turn(G().Epoch, token, Id(12), ScrewWork.MaxStep));
+        t.Check(hostNative.Poses[Id(11)].Offset > 0 && hostNative.Poses[Id(11)] == guestNative.Poses[Id(11)] &&
+            hostNative.Poses[Id(12)].Offset > 0 && hostNative.Poses[Id(12)] == guestNative.Poses[Id(12)],
+            "the two actors turn distinct screws and both peers project both changes");
+        Send(link.Host, CasePanelWorld.Resolve(token, true));
+        t.Check(link.HostRejected.Last().Text.Contains("all") && Fact(hostPc, 10).IntegralPart != "", "the host cannot remove the panel early");
+        Send(link.Guest, CasePanelWorld.ReleaseTurn(G().Epoch, token, Id(12)));
+        Send(link.Host, CasePanelWorld.ReleaseTurn(H().Epoch, token, Id(11)));
+        t.Check(hostNative.Poses[Id(11)] == firstPose && guestNative.Poses[Id(11)] == firstPose,
+            "letting go leaves the screw at the same angle and offset on both peers");
+        Send(link.Guest, CasePanelWorld.Turn(G().Epoch, token, Id(11), ScrewWork.MaxStep));
+        var handedOffPose = hostNative.Poses[Id(11)];
+        t.Check(handedOffPose.Offset > firstPose.Offset && handedOffPose == guestNative.Poses[Id(11)],
+            "the guest continues the same screw from the host's progress");
+        Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, Id(11), ScrewWork.MaxStep));
+        t.Check(link.HostRejected.Last().Text.Contains("in use"), "the new holder has the same exclusive turn");
+        Send(link.Guest, CasePanelWorld.ReleaseTurn(G().Epoch, token, Id(11)));
+        for (var i = 0; i < 6; i++) Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, Id(11), ScrewWork.MaxStep));
+        Send(link.Host, ActivityWorld.Presence(ActorSlot.Guest, default), CommandTypes.ActorActivity);
+        t.Check(Fact(hostPc, 11).ScrewReleased && Fact(guestPc, 11).ScrewReleased && !Fact(hostPc, 12).ScrewReleased &&
+            hostNative.Poses[Id(12)].Offset == 0 && guestNative.Poses[Id(12)].Offset == 0,
+            "guest departure rolls back the released, unfinished turn and keeps confirmed endpoints");
+        Send(link.Host, ActivityWorld.Release(H(), token), CommandTypes.ActorActivity);
+        var restored = new ObjectWorld(); restored.Read(new NetDataReader(hostPc.ToBytes()));
+        t.Check(Fact(restored, 11) is { ScrewReleased: true, Offset: .04f } && !Fact(restored, 12).ScrewReleased &&
+            hostPanels.ScrewPreparations.Count == 0 && guestPanels.ScrewPreparations.Count == 0,
+            "the settled assembly round-trips without partial screw claims");
+        token = Send(link.Host, CasePanelWorld.Remove(H().Epoch, Id(2), Id(10), 0));
+        t.Check(hostPanels.ScrewPreparations.Single().Screws.Single(s => s.Id == Id(11)).Done, "reopening panel work keeps completed screws loose");
+        for (var i = 0; i < 8; i++) Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, Id(12), ScrewWork.MaxStep));
+        Send(link.Host, CasePanelWorld.Resolve(token, true));
+        Send(link.Host, CasePanelWorld.Resolve(token, true));
+        t.Check(Fact(hostPc, 10).IntegralPart == "" && H().Pending == null &&
+            hostNative.Calls.Count(c => c == "shared 10 remove=True") == 1 && guestNative.Calls.Count(c => c == "shared 10 remove=True") == 1 &&
+            link.InStep && hostPc.ToBytes().SequenceEqual(guestPc.ToBytes()), "the host removes the panel once after every screw is loose");
+
+        t.Section("Case panels: discover a fitted lock's screw bindings on first use");
+        var lockSlot = Fact(hostPc, 17);
+        var first = hostPc.NextId;
+        hostNative.Travel = new[]
+        {
+            new ScrewTravel(default, .04f) { Binding = new("Screw:@pci-lock/Front/Screw[0]#0", "Screw", new(0, 0)) },
+            new ScrewTravel(default, .04f) { Binding = new("Screw:@pci-lock/Front/Screw[1]#0", "Screw", new(0, 0)) },
+        };
+        token = Send(link.Host, CasePanelWorld.Remove(H().Epoch, Id(2), lockSlot.Id, lockSlot.Version));
+        var bound = Fact(guestPc, 17);
+        var ids = new[] { Id(first), Id(first + 1) };
+        t.Check(hostPc.NextId == first + 2 && guestPc.NextId == first + 2 && bound.Version == lockSlot.Version + 1 &&
+            bound.Carries.SequenceEqual(ids) && bound.Coupled.SequenceEqual(ids) &&
+            guestPanels.ScrewPreparations.Single().Screws.Select(s => s.Id).SequenceEqual(ids) && link.InStep,
+            "the host adds only the lock's two identified fasteners and both peers bind them to the fitted panel");
+        for (var i = 0; i < 8; i++) Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, ids[0], ScrewWork.MaxStep));
+        Send(link.Host, CasePanelWorld.Resolve(token, false));
+        restored.Read(new NetDataReader(hostPc.ToBytes()));
+        t.Check(Fact(restored, first).ScrewReleased && !Fact(restored, first + 1).ScrewReleased && Fact(restored, 17).Carries.SequenceEqual(ids),
+            "added screw bindings and the confirmed endpoint use the existing assembly state encoding");
+        hostNative.Travel = ids.Select(id => new ScrewTravel(id, .04f)).ToArray();
+        token = Send(link.Host, CasePanelWorld.Remove(H().Epoch, Id(2), lockSlot.Id, bound.Version));
+        for (var i = 0; i < 8; i++) Send(link.Host, CasePanelWorld.Turn(H().Epoch, token, ids[1], ScrewWork.MaxStep));
+        Send(link.Host, CasePanelWorld.Resolve(token, true));
+        var refit = Send(link.Host, CasePanelWorld.Refit(H().Epoch, Id(2), lockSlot.Id, Fact(hostPc, 17).Version, lockSlot.IntegralHome));
+        Send(link.Host, CasePanelWorld.Finish(H().Epoch, refit, Id(2), lockSlot.Id, true));
+        t.Check(Fact(guestPc, 17).IntegralPart == lockSlot.IntegralHome && Fact(guestPc, 17).Carries.SequenceEqual(ids) &&
+            ids.All(id => Fact(guestPc, id.Value) is { ScrewReleased: false, Offset: 0, Rotation: 0 }) && link.InStep,
+            "removing and refitting the lock keeps its bound screw IDs and resets their released endpoints");
     }
 }
