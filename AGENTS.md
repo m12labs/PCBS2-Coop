@@ -19,6 +19,7 @@ Free Build currently shares the supported PC, bench and inventory changes, build
 | `scripts/*-Phase3Probe.ps1`, `scripts/Test-Phase3Reload.ps1` | Opt-in owned game runs and edited-save regression; `Phase3Probe` requires self-test isolation plus `PCBS2COOP_PROBE=3`. Commands and evidence: `docs/audit/phase-3.md`. |
 | `scripts/Install-Loader.ps1` / `Uninstall-Loader.ps1` | Install BepInEx be.791 into the game with a rollback manifest in `.local/` |
 | `il2cpp-decompile.md`, `tools/decompile/` | How the decompiled workspace in `artiffacts/` was produced |
+| `tools/career-data/`, `docs/research/career-jobs.md` | Extracts the Career job, task and level tables from the game files; the reference the [Career checklist](docs/career-testing.md) is built from |
 | `artiffacts/` (ignored) | Decompiled game, ISIL, Ghidra project, BepInEx download |
 
 ## Build and test

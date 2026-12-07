@@ -1,10 +1,10 @@
 # Free Build gameplay acceptance
 
-Career acceptance is in progress; see the [current sweep record](audit/phase-18.md#096099-guest-menu-return-and-visible-rejoin-18b). Career checklist rows stay open until their full cases pass.
+Career acceptance is tracked in the [Career checklist](career-testing.md).
 
 Two-game results for the supported Free Build gameplay scope. Each checked row has recorded evidence. The phase audits give the expected outcomes and the boundaries of each check.
 
-Current build **0.57**. All **90 applicable gameplay checks** have passed. One Delidding table case is inapplicable in game 1.17.02. The roadmap separately tracks Free Build presentation and release acceptance. [Roadmap](../plan.md)
+Free Build gameplay acceptance closed at build **0.57**: all **90 applicable gameplay checks** passed. Later Free Build changes (0.115 and later) have their own rows below. One Delidding table case is inapplicable in game 1.17.02. The roadmap separately tracks Free Build presentation and release acceptance. [Roadmap](../plan.md)
 
 The November acceptance record identifies which cases used normal controls, native probes or automated checks. [Run record](audit/acceptance-2026-11-04.md)
 

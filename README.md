@@ -38,7 +38,7 @@ Free Build highlights below; see the **[full sync tracker](docs/sync-progress.md
 | Workshop | Decorator, wallpapers and PC imports |
 | Sessions and players | Late join, Rejoin, saves, backups, animated avatars with solid player colours, chat and `/sync` |
 
-**Career is experimental.** The source includes hosting, saves, shared progression and inventory, shopping, deliveries, PC Bay and jobs with a shared inbox. Two local game instances verified a single payout for the first virus job, removal of the returned PC, a save restored after restarting, and the guest’s return via the visible **Rejoin** button. The opening tutorial’s pointers, cards and e-mail screens, and picking up the first virus job’s PC, also ran on two local instances. Showcase jobs, End Day and multi-day sessions across two machines still need testing. [Career checklist](docs/career-testing.md)
+**Career is experimental.** Career co-op is playable through the opening tutorial and the first virus job (day 0); the [Career checklist](docs/career-testing.md) shows every mission and how far testing has got. The source includes hosting, saves, shared progression and inventory, shopping, deliveries, PC Bay and jobs with a shared inbox. Two local game instances verified a single payout for the first virus job, removal of the returned PC, a save restored after restarting, and the guest’s return via the visible **Rejoin** button. The opening tutorial’s pointers, cards and e-mail screens, and picking up the first virus job’s PC, also ran on two local instances. Showcase jobs, End Day and multi-day sessions across two machines still need testing.
 
 ## Installation
 
@@ -118,7 +118,7 @@ Starting the game and creating an Epic lobby passed on the Epic install. A guest
 
 The guest can join at any time while the host is in the workshop, and can leave and rejoin.
 
-**Saves.** Free Build worlds use `<GameDir>\Saves\Coop` and Career worlds use `<GameDir>\Saves\Coop\Career`. Each native save needs its matching `.coop` sidecar. Co-op saves have their own save format number (currently 1, since 0.104): a build loads saves in its own format only and tells you when a save is from another one. Co-op worlds saved by 0.103 or earlier can't be loaded; start a new world.
+**Saves.** Free Build worlds use `<GameDir>\Saves\Coop` and Career worlds use `<GameDir>\Saves\Coop\Career`. Each native save needs its matching `.coop` sidecar. Co-op saves have their own save format number (currently 2, since 0.115): a build loads saves in its own format only and tells you when a save is from another one. Co-op worlds saved by 0.114 or earlier can't be loaded; start a new world.
 
 The host saves on an interval (Co-op Options, default 5 minutes), on Exit and from the Save screen; the game's own autosaves are skipped in co-op. If a save is interrupted, Continue restores a readable backup or selects the newest readable save, with a notice. The guest uses a temporary folder and keeps the host's latest save in that mode's `Joined` subfolder. Guests can't save, load or reset the world. Solo saves stay separate.
 
