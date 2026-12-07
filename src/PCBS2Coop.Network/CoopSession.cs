@@ -10,7 +10,7 @@ public sealed class SessionStats
 }
 
 /// <summary>
-/// A two-player session over LAN or Steam: one host and one guest.
+/// A two-player session over LAN or Epic: one host and one guest.
 /// <para>Joining: the guest's connect request carries its <see cref="PeerIdentity"/>. The host refuses an incompatible
 /// guest with a readable reason, otherwise accepts and sends Welcome (host identity, warnings, world position).
 /// <see cref="PeerJoined"/> fires on both sides once that handshake is complete.</para>

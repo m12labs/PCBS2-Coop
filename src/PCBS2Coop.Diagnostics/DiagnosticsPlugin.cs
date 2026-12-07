@@ -7,8 +7,8 @@ namespace PCBS2Coop;
 
 /// <summary>
 /// The optional diagnostics plugin. Always: the F1 diagnostics panel and recent warnings and errors for it. Only when
-/// the PCBS2COOP_* test variables ask for it: the two-instance self test (<see cref="AutoTest"/>), the audit probes and
-/// the Steam probe. It loads before PCBS2Coop.dll (that plugin names it as a soft dependency) so a test run is set up
+/// the PCBS2COOP_* test variables ask for it: the two-instance self test (<see cref="AutoTest"/>) and the audit
+/// probes. It loads before PCBS2Coop.dll (that plugin names it as a soft dependency) so a test run is set up
 /// before the mod reads its settings, and does the rest once the mod's driver starts.
 /// </summary>
 [BepInPlugin(DiagnosticsHooks.PluginGuid, "PCBS2 Coop Diagnostics", ModVersion.Value)]
@@ -20,7 +20,6 @@ public sealed class DiagnosticsPlugin : BasePlugin
     private Probe _probe;
     private Phase3Probe _phase3Probe;
     private Phase6Probe _phase6Probe;
-    private SteamProbe _steamProbe;
     private DiagnosticsPanel _panel;
     private bool _stopped;
 
@@ -29,10 +28,10 @@ public sealed class DiagnosticsPlugin : BasePlugin
         Logger = Log;
         if (!SameBuild(out var why)) { Log.LogError(why); return; }
         RecentLog.Install();
-        if (AutoTest.IsEnabled || SteamProbe.Enabled)
+        if (AutoTest.IsEnabled)
         {
             DiagnosticsHooks.TestRun = true;
-            DiagnosticsHooks.Connection = AutoTest.IsEnabled ? CoopConnectionMethod.DirectIp : CoopConnectionMethod.LegacySteam;
+            DiagnosticsHooks.Connection = CoopConnectionMethod.DirectIp;
         }
         if (Phase6Probe.Enabled) DiagnosticsHooks.Input = Phase6Probe.TestInput;
         DiagnosticsHooks.Started += Start;
@@ -61,7 +60,6 @@ public sealed class DiagnosticsPlugin : BasePlugin
         if (Probe.Enabled) _probe = new Probe();
         if (Phase3Probe.Enabled) _phase3Probe = new Phase3Probe();
         if (Phase6Probe.Enabled) _phase6Probe = new Phase6Probe();
-        if (SteamProbe.Enabled) _steamProbe = new SteamProbe();
         _panel = new DiagnosticsPanel();
     });
 
@@ -73,7 +71,6 @@ public sealed class DiagnosticsPlugin : BasePlugin
             _probe?.Update(runner);
             _phase3Probe?.Update(runner);
             _phase6Probe?.Update();
-            _steamProbe?.Update(runner);
         });
         Run(() => _panel?.Update(runner));
     }

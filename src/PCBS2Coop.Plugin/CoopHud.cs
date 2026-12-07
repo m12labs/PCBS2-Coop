@@ -164,7 +164,7 @@ internal sealed class CoopHud
         var s = _coop.Session;
         var lines = new List<string>
         {
-            $"PCBS2 Coop {ModVersion.Value}   ·   You are the {(s.Role == Role.Host ? "host" : "client")}   ·   {(s.TransportName is "Steam" or "Epic" ? s.TransportName : s.Role == Role.Host ? "LAN, port " + s.Port : "LAN")}",
+            $"PCBS2 Coop {ModVersion.Value}   ·   You are the {(s.Role == Role.Host ? "host" : "client")}   ·   {(s.TransportName == "Epic" ? s.TransportName : s.Role == Role.Host ? "LAN, port " + s.Port : "LAN")}",
             $"{_coop.PeerLabel}: {(!s.IsJoined ? "not here" : s.GuestState == GuestState.InWorld ? "in the world" : "loading")}{(s.IsJoined && s.PingMs >= 0 ? $", {s.PingMs} ms" : "")}",
         };
         if (_coop.OutOfSync is { } why) { lines.Add(""); lines.Add("Out of sync: " + why); }

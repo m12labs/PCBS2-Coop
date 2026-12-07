@@ -58,7 +58,6 @@ public sealed class CoopRunner : MonoBehaviour
         }
 
         if (scene == MenuScene && (Menu == null || !Menu.IsAlive)) Menu = CoopMenu.TryBuild(Coop);
-        SteamBootstrap.Service?.Poll();
         EosBootstrap.Service?.Poll();
         Menu?.Update();
 
@@ -80,7 +79,6 @@ public sealed class CoopRunner : MonoBehaviour
         finally
         {
             EosBootstrap.Service?.Dispose();
-            SteamBootstrap.Service?.Dispose();
         }
     }
 }

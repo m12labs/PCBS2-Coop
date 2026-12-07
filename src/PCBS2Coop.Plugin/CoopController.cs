@@ -136,14 +136,6 @@ internal sealed partial class CoopController
         Session.GuestStateChanged += OnGuestState;
         Session.SpawnReceived += (PlayerState at) => { _spawnAt = at; Plugin.Logger.LogInfo($"[world] the host says this player stood at ({at.X:F2}, {at.Y:F2}, {at.Z:F2}) when it left."); };
         HookChatAndSync();
-        if (SteamBootstrap.Service != null)
-        {
-            SteamBootstrap.Service.InviteRequested += (ulong lobby) =>
-            {
-                if (CoopSettings.Method == CoopConnectionMethod.LegacySteam) OnSteamInvite(lobby);
-            };
-            SteamBootstrap.Service.Failed += OnSteamFailure;
-        }
     }
 
     // ---------------- starting and stopping ----------------
@@ -358,14 +350,12 @@ internal sealed partial class CoopController
         LastFailure = null;
         if (!GamePatches.Ready) { error = "The co-op save/object hooks could not be installed. See the log."; return false; }
         if (!Session.Join(address, port, GameInfo.Build(), out error)) return false;
-        _lastJoin = new JoinTarget(address, port, 0);
+        _lastJoin = new JoinTarget(address, port);
         BeginBackgroundRun();
         return true;
     }
 
-    public bool SteamStarting => SteamBootstrap.Service?.Busy == true;
     public bool EpicStarting => EosBootstrap.Service?.Busy == true;
-    public bool IsSteamHost => Session.Role == Role.Host && Session.TransportName == "Steam";
     public bool IsEpicHost => Session.Role == Role.Host && Session.TransportName == "Epic";
 
     private IEosService _observedEos;
@@ -396,7 +386,7 @@ internal sealed partial class CoopController
                 else
                 {
                     if (!Session.Join(transport, GameInfo.Build(), out var why)) { LastFailure = why; eos.Cancel(); return; }
-                    _lastJoin = new JoinTarget(null, 0, 0, code);
+                    _lastJoin = new JoinTarget(null, 0, code);
                     BeginBackgroundRun();
                 }
             }
@@ -448,63 +438,7 @@ internal sealed partial class CoopController
         return true;
     }
 
-    public bool HostSteam(HostStart start, out string error)
-    {
-        Stop(null, "Preparing a Steam host session.");
-        LastFailure = null;
-        var steam = SteamBootstrap.Service;
-        if (steam?.Available != true) { error = steam?.UnavailableReason ?? SteamBootstrap.Reason; return false; }
-        if (!GamePatches.Ready || Object.FindObjectOfType<NewMainMenu>() == null)
-        { error = "The main menu or co-op hooks are not ready."; return false; }
-        if (!ResolveStart(start, out _, out _, out error)) return false;
-        steam.BeginHost(GameInfo.Build(), (ISessionTransport transport, string failure) =>
-        {
-            if (failure != null) { LastFailure = failure; return; }
-            try
-            {
-                if (!IdleMainMenu) { transport?.Dispose(); steam.Cancel(); LastFailure = "Return to the main menu before hosting."; return; }
-                if (!HostWorld(0, start, transport, out var why)) { LastFailure = why; steam.Cancel(); }
-            }
-            catch (Exception e) { LastFailure = "Could not start the Steam world: " + e.Message; Stop(null, LastFailure); CoopSaves.Restore(LastFailure); }
-        });
-        error = LastFailure;
-        return error == null;
-    }
-
     private bool IdleMainMenu => CoopRunner.Instance?.Scene == CoopRunner.MenuScene && !Session.IsRunning && !_guestLoading && !_leavingToMenu;
-    private void OnSteamInvite(ulong lobby)
-    {
-        var steam = SteamBootstrap.Service;
-        if (!IdleMainMenu || steam.Busy || steam.HasLobby)
-        { Notice("Return to the main menu, then accept the Steam invite again.", HudKind.Refused); return; }
-        if (!GamePatches.Ready) { ShowSteamMessage("The co-op hooks are not ready. See the log."); return; }
-        LastFailure = null;
-        _lastJoin = new JoinTarget(null, 0, lobby);
-        // Open first: opening an ordinary co-op dialog cancels previous attempts.
-        CoopRunner.Instance.Menu?.ShowSteamJoining();
-        steam.BeginJoin(lobby, GameInfo.Build(), (ISessionTransport transport, string failure) =>
-        {
-            if (failure != null) { LastFailure = failure; return; }
-            try
-            {
-                if (!IdleMainMenu) { transport?.Dispose(); steam.Cancel(); LastFailure = "Return to the main menu and accept again."; return; }
-                if (!Session.Join(transport, GameInfo.Build(), out var error)) { LastFailure = error; steam.Cancel(); return; }
-                BeginBackgroundRun();
-            }
-            catch (Exception e) { LastFailure = "Could not join Steam session: " + e.Message; Stop(null, LastFailure); }
-        });
-    }
-    private void ShowSteamMessage(string reason)
-    {
-        LastFailure = reason;
-        if (CoopRunner.Instance?.Menu != null) CoopRunner.Instance.Menu.ShowMessage(reason);
-        else _menuMessage = reason;
-    }
-    private void OnSteamFailure(string reason)
-    {
-        if (Session.TransportName == "Steam" && Session.IsRunning) LeaveToMenu(reason, failAdmission: false);
-        else if (IdleMainMenu) ShowSteamMessage(reason);
-    }
 
     /// <summary>End the session. <paramref name="toPeer"/> is shown to the other player (null = generic).</summary>
     public void Stop(string toPeer, string why)
@@ -513,7 +447,6 @@ internal sealed partial class CoopController
         if (_pairWrites.Count > 0 && !SaveLoadSystem.WaitingOnThread()) FinishPairWrites();
         if (Session.IsRunning) Plugin.Logger.LogInfo($"Stopping session: {why}");
         Session.Stop(toPeer);
-        SteamBootstrap.Service?.Cancel();
         EosBootstrap.Service?.Cancel();
         Objects.Reset();
         Activity?.Reset(); _nativeActivity = null; Lifecycle = null; Transfers = null; Workstations = null; Career = null; Commerce = null; Packages = null; Jobs = null; Day = null; Onboarding = null; NativeAchievements.Reset(); Messages.Clear(); ResetAutosave(); ResetDayEnd(); ResetRenovation();
@@ -571,7 +504,6 @@ internal sealed partial class CoopController
 
         if (Session.Role == Role.Host) UpdateHost();
         else if (Session.Role == Role.Client) UpdateGuest(inWorkshop);
-        SteamBootstrap.Service?.SetHostReady(IsSteamHost && _hostWorldStarted && WorldReady && Session.World is { Admitted: true });
         EosBootstrap.Service?.SetHostReady(IsEpicHost && _hostWorldStarted && WorldReady && Session.World is { Admitted: true });
 
         if (inWorkshop) { _nativeActivity?.Update(); Lifecycle?.Update(); Transfers?.Update(); Workstations?.Update(); Mechanisms?.Update(); Panels?.Update(); Edits?.Update(); Bios?.Update(); Software?.Update(); Desktop?.Update(); Repair?.Update(); Simulation?.Update(); ToolBenches?.Update(); Customization?.Update(); Workshop?.Update(); Career?.Update(); Commerce?.Update(); Packages?.Update(); Jobs?.Update(); Day?.Update(); Onboarding?.Update(); NativeAchievements.Update(); Replays.Update(); if (Session.Role == Role.Host) { UpdateAutosave(); UpdateDayEnd(); } }
@@ -1168,7 +1100,7 @@ internal sealed partial class CoopController
             var ping = s.PingMs >= 0 ? $" ({s.PingMs} ms)" : "";
             if (s.Role == Role.Host)
             {
-                var head = s.TransportName is "Steam" or "Epic" ? $"Co-op host · {s.TransportName}" : $"Co-op host · LAN port {s.Port}";
+                var head = s.TransportName == "Epic" ? $"Co-op host · {s.TransportName}" : $"Co-op host · LAN port {s.Port}";
                 if (!_hostWorldStarted) return head + " · loading world";
                 if (!s.IsJoined) return head + " · waiting for Client";
                 return head + (s.GuestState switch

@@ -4,6 +4,12 @@ Every mod version, newest first. Two players must run exactly the same mod versi
 
 Entries up to 0.103 were rebuilt from commit messages, [the sync tracker](docs/sync-progress.md), the phase audits and the version notes that used to sit in code comments. Versions without a note were short-lived development builds.
 
+## 0.121 (December 7, 2026)
+
+- Removes the Steam integration. Players join with an Epic invite code or by IP address (Direct IP, also on a local network). The Steam invite, lobby and friends list, the `LegacySteam` connection setting, the Steamworks dependency and its scripts, the Steam smoke test and the diagnostics Steam probe are gone. A config still set to `LegacySteam` now uses Epic.
+- The README follows the project page on m12labs.net.
+- All 1,055 automated checks passed. Not run in game.
+
 ## 0.120 (December 3, 2026)
 
 - Letting go of a shared screw keeps its angle and depth and frees it for the other player. Players can still turn different screws at the same time.

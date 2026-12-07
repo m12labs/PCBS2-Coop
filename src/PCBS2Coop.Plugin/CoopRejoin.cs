@@ -7,7 +7,7 @@ namespace PCBS2Coop;
 /// Getting a guest back in (owner decisions, phase 8):
 /// <list type="bullet">
 /// <item>A guest that leaves the host's world unexpectedly gets a Rejoin button on the reason message. It joins the
-/// same address and port, or the same Steam lobby, again.</item>
+/// same address and port, or the same Epic lobby, again.</item>
 /// <item>While a world is loaded, the host remembers where each guest player stood. When that player is in the world
 /// again (a rejoin or a /sync), the host tells it, and the guest's game moves its player there instead of leaving it
 /// at the host's saved position. Nothing of this is saved.</item>
@@ -18,11 +18,10 @@ internal sealed partial class CoopController
     /// <summary>Where the guest last joined.</summary>
     private sealed class JoinTarget
     {
-        public JoinTarget(string address, int port, ulong lobby, string epicCode = null)
-        { Address = address; Port = port; Lobby = lobby; EpicCode = epicCode; }
+        public JoinTarget(string address, int port, string epicCode = null)
+        { Address = address; Port = port; EpicCode = epicCode; }
         public string Address { get; }
         public int Port { get; }
-        public ulong Lobby { get; }
         public string EpicCode { get; }
     }
 
@@ -43,12 +42,9 @@ internal sealed partial class CoopController
     /// <summary>The message shown on the main menu offers Rejoin. Read once.</summary>
     public bool TakeRejoinOffer() { var r = _rejoinOffered; _rejoinOffered = false; return r; }
 
-    /// <summary>The last join was through Steam (its popup is the Steam joining one).</summary>
-    public bool RejoinsSteam => _lastJoin is { Lobby: not 0 };
     public string RejoinLabel => _lastJoin switch
     {
         { EpicCode: not null } => "the host's Epic lobby",
-        { Lobby: not 0 } => "the host's Steam lobby",
         { } target => $"{target.Address}:{target.Port}",
         _ => "",
     };
@@ -59,7 +55,6 @@ internal sealed partial class CoopController
         error = null;
         if (_lastJoin is not { } target) { error = "There is no earlier session to rejoin."; return false; }
         Plugin.Logger.LogInfo($"[world] rejoining {RejoinLabel}.");
-        if (target.Lobby != 0) { OnSteamInvite(target.Lobby); return true; }
         if (target.EpicCode != null) return JoinEpic(target.EpicCode, out error);
         return Join(target.Address, target.Port, out error);
     }

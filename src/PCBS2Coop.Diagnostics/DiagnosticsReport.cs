@@ -32,7 +32,7 @@ internal static class DiagnosticsReport
         Line(sb, "System", () => $"{SystemInfo.operatingSystem} · {SystemInfo.graphicsDeviceName} · {SystemInfo.systemMemorySize} MB RAM");
         Line(sb, "Scene", () => $"{r.Scene}{(DiagnosticsHooks.TestRun ? " · test run" : "")} · {Time.realtimeSinceStartup:F0} s since start · {1f / Mathf.Max(Time.smoothDeltaTime, 0.0001f):F0} fps");
         Line(sb, "Connection", () =>
-            $"{CoopSettings.Method} · Epic {(EosBootstrap.Available ? "available" : EosBootstrap.Reason)} · Steam {(SteamBootstrap.Service?.Available == true ? "available" : SteamBootstrap.Reason)}");
+            $"{CoopSettings.Method} · Epic {(EosBootstrap.Available ? "available" : EosBootstrap.Reason)}");
         Line(sb, "Session", () => !s.IsRunning ? "not in co-op" :
             $"{s.Role} over {s.TransportName} · {coop.StatusLine}{coop.ProblemSummary} · joined {s.IsJoined} · guest {s.GuestState} · ping {s.PingMs} ms");
         if (s.IsRunning)
@@ -183,8 +183,8 @@ internal static class DiagnosticsReport
         "files.txt    installed mod files with hashes\n" +
         $"saves/       {saves} co-op save file(s): the world being played, or the newest of each mode\n\n" +
         (written.Length > 0 ? "Logs and settings, local time:\n" + written + "\n" : "") +
-        "In the text files IP addresses, Steam and Epic IDs, co-op player IDs, the PC name and the Windows user name are " +
-        "replaced by <ip-1>, <steam-id-1>, <player-1> and similar. The same value has the same name in every file of this zip. " +
+        "In the text files IP addresses, Epic IDs, co-op player IDs, the PC name and the Windows user name are " +
+        "replaced by <ip-1>, <player-1> and similar. The same value has the same name in every file of this zip. " +
         "The game build, world run IDs and the game's own Epic IDs stay readable. " +
         "Save files are included unchanged; they hold the world and the player names and IDs of its members.\n" +
         (notes.Length > 0 ? "\nNot included:\n" + notes : "");

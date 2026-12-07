@@ -218,9 +218,7 @@ internal sealed class CoopDialog
                 Ui.SetText(_portRow.Find("Label"), "Port");
                 _ip.text = CoopSettings.LastIp;
                 _port.text = CoopSettings.LastJoinPort.ToString();
-                SetStatus(CoopSettings.Method == CoopConnectionMethod.LegacySteam
-                    ? "To join through Steam, accept the host's Steam invite while on the main menu."
-                    : "Enter the IP address and port your host gives you.", false, layout: false);
+                SetStatus("Enter the IP address and port your host gives you.", false, layout: false);
                 focus = _ip.gameObject;
                 break;
             case Mode.Options:
@@ -252,7 +250,6 @@ internal sealed class CoopDialog
         SetStatus(text, true);
     }
 
-    public void OpenSteamJoining() => OpenWaiting("Joining a Friend", "Joining the Steam lobby…", host: false);
     public void OpenEpicJoining() => OpenWaiting("Joining a Friend", "Connecting to Epic and looking up the invite…", host: false);
 
     private void OpenEpicFriends()
@@ -279,7 +276,7 @@ internal sealed class CoopDialog
         if (_card != null) _card.gameObject.SetActive(false);
     }
 
-    /// <summary>Back / OK / Cancel (and Esc): a pending connection or Steam lobby is dropped.</summary>
+    /// <summary>Back / OK / Cancel (and Esc): a pending connection or Epic lobby is dropped.</summary>
     public void Cancel()
     {
         if (_mode == Mode.Waiting) _coop.Stop(null, "Co-op panel closed.");
@@ -296,7 +293,6 @@ internal sealed class CoopDialog
         SetStatus(_method switch
         {
             CoopConnectionMethod.Epic => EosBootstrap.Reason ?? "Share an invite code from the pause menu. Epic handles the online connection.",
-            CoopConnectionMethod.LegacySteam => "Legacy Steam is enabled in the config file.",
             _ => "Friends join with this PC's IP address and the host port above.",
         }, false);
     }
@@ -432,10 +428,10 @@ internal sealed class CoopDialog
         if (_hostWaiting)
         {
             if (s.IsRunning) { Close(); return; }
-            if (!_coop.SteamStarting && !_coop.EpicStarting && _coop.LastFailure != null) OpenMessage("Could not host: " + _coop.LastFailure);
+            if (!_coop.EpicStarting && _coop.LastFailure != null) OpenMessage("Could not host: " + _coop.LastFailure);
             return;
         }
-        if (_coop.SteamStarting || _coop.EpicStarting) return;
+        if (_coop.EpicStarting) return;
         if (_coop.GuestLoadStarted) { Close(); return; }
         if (s.IsJoined)
         {
@@ -458,12 +454,6 @@ internal sealed class CoopDialog
             OpenWaiting("Hosting", "Connecting to Epic and creating your lobby…", host: true);
             return;
         }
-        if (CoopSettings.Method == CoopConnectionMethod.LegacySteam)
-        {
-            if (!_coop.HostSteam(start, out var why)) { OpenMessage(why); return; }
-            OpenWaiting("Hosting", "Creating a private Steam lobby…", host: true);
-            return;
-        }
         if (!_coop.HostWorld(CoopSettings.Port, start, out var error)) { OpenMessage(error); return; }
         Close();
     }
@@ -474,9 +464,9 @@ internal sealed class CoopDialog
         {
             case Mode.Message when _rejoin:
             {
-                var steam = _coop.RejoinsSteam; var label = _coop.RejoinLabel;
+                var label = _coop.RejoinLabel;
                 if (!_coop.Rejoin(out var error)) { _rejoin = false; OpenMessage("Could not rejoin: " + error); return; }
-                if (!steam) OpenWaiting("Joining a Friend", $"Connecting to {label}…", host: false); // Steam opens its own popup
+                OpenWaiting("Joining a Friend", $"Connecting to {label}…", host: false);
                 return;
             }
             case Mode.NewWorld:
@@ -528,7 +518,6 @@ internal sealed class CoopDialog
     private static bool HostAvailable() => CoopSettings.Method switch
     {
         CoopConnectionMethod.Epic => EosBootstrap.Available,
-        CoopConnectionMethod.LegacySteam => SteamBootstrap.Service?.Available == true,
         _ => true,
     };
 
@@ -536,8 +525,6 @@ internal sealed class CoopDialog
     {
         CoopConnectionMethod.Epic when HostAvailable() => "Host through Epic and copy the invite code from the pause menu.",
         CoopConnectionMethod.Epic => EosBootstrap.Reason + " Choose Direct IP in Co-op Options to host now.",
-        CoopConnectionMethod.LegacySteam when HostAvailable() => "Hosted through Steam. Invite a friend from the pause menu once the world is ready.",
-        CoopConnectionMethod.LegacySteam => (SteamBootstrap.Service?.UnavailableReason ?? SteamBootstrap.Reason) + " Choose Direct IP in Co-op Options.",
         _ => $"Hosted on port {CoopSettings.Port}. Friends join with this PC's IP address. Change the port in Co-op Options.",
     };
 

@@ -1,5 +1,7 @@
 # PCBS2 Co-op synchronization progress
 
+**December 7, 2026 — Steam removed, version 0.121.** Players join with an Epic invite code or by IP address. Older entries below still mention Steam as it was then.
+
 **December 3, 2026 — shared screw handoff, version 0.120.** Letting go releases ownership of a screw and preserves its live pose. The owner confirmed the handoff in a two-player game with Auto-Screw off. All 1,055 automated checks passed, including handoff and conflicting inputs. [Gameplay checklist](needs_testing.md#workbench-building-a-pc-phase-4-4f)
 
 **December 3, 2026 — shared Free Build tool options, version 0.119.** Either player can change pause-menu tool options through the host. The native inventory carries the settings into saves and joins. The owner confirmed the options work during play. Save, Continue and rejoin still need a live check. All 1,050 automated checks passed. [Gameplay checklist](needs_testing.md#everyday-basics-quick-regression-after-each-update)

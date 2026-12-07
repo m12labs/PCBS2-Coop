@@ -168,9 +168,9 @@ The initial p8a–p8m runs covered save and recovery. The follow-ups added the 3
 - [x] Rejoin over Steam (owner confirmed Steam testing complete, November 4, 2026)
 - [x] Exit while the world can't be saved shows the message (0.27, November 5, 2026: guest held an HDMI edit open, host got the menu warning and the previous pair stayed byte-identical)
 
-## Steam connection (version 0.9 onward)
+## Steam connection (versions 0.9 to 0.120)
 
-**Complete:** the owner confirmed on November 4, 2026 that Steam testing is complete.
+**Complete:** the owner confirmed on November 4, 2026 that Steam testing is complete. The Steam integration was removed in 0.121; Epic and Direct IP remain.
 
 ## Everyday basics (quick regression after each update)
 

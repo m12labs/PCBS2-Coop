@@ -1,27 +1,30 @@
 # PCBS2 Co-op
 
-Build PCs together in **PC Building Simulator 2**. This unofficial co-op mod lets two players share a workshop: build, test and tune PCs together in Free Build, with Career in progress.
+Share a workshop in **PC Building Simulator 2**. Build, test and tune PCs together, joining with an **Epic invite code** or **Direct IP**.
 
 [![GitHub stars](https://img.shields.io/github/stars/m12labs/PCBS2-Coop?style=flat)](https://github.com/m12labs/PCBS2-Coop/stargazers)
 [![GitHub open issues](https://img.shields.io/github/issues/m12labs/PCBS2-Coop)](https://github.com/m12labs/PCBS2-Coop/issues)
 [![GitHub last commit](https://img.shields.io/github/last-commit/m12labs/PCBS2-Coop)](https://github.com/m12labs/PCBS2-Coop/commits)
 
-> **Early playtest.** Follow the instructions included in the playtest ZIP or [build from source](#installation) using your own copy of the game.
+> **Early playtest.** Free Build co-op is complete. Career co-op (shared progression, shopping, deliveries and jobs) is being tested on the [m12labs Discord](https://discord.gg/fVJZtqKYrc) as time allows. Playtest builds are shared there, and the full release will come to GitHub when it's complete. You can also [build from source](#installation) with your own copy of the game.
 
-**PCBS2 must be owned and launched through Epic Games Launcher.** Your friend joins with an **Epic join code** or your **IP address** (local network or direct IP).
+## What it does
 
-## At a glance
+One player hosts the shared workshop and its co-op save; the guest can join or rejoin an active session. Work on different PCs at the same time. When one player is editing a PC, the other waits until that edit finishes. Shared PCs include their desktops, apps, benchmarks and tuning, while each player keeps a personal tablet and local settings. Co-op saves stay separate from solo saves.
 
-| Fact | Status |
+## Requirements
+
+| Requirement | |
 | --- | --- |
-| Players | **2 for now** (one host and one guest); goal: **up to 4 players** |
-| Joining | **Epic join code** or **IP address** (local network or direct IP) |
+| Game | **PC Building Simulator 2**, latest version, owned and launched through **Epic Games Launcher** |
+| Platform | **Windows x64** |
+| Players | **Two:** one host, one guest. Four-player co-op is in the works |
+| Joining | **Epic invite codes** or **Direct IP** (local network or internet) |
+| Status | No published release yet; playtest builds on the [Discord](https://discord.gg/fVJZtqKYrc) |
+| Development version | **[0.121](Directory.Build.props)** ([changelog](CHANGELOG.md)) · **1,055 automated checks passed** |
 | Free Build gameplay | **[90/90 applicable checks passed](docs/needs_testing.md)** at version 0.57 |
-| Automated checks | **1,055 passed** for version 0.120 |
-| Development version | **[0.120](Directory.Build.props)** ([changelog](CHANGELOG.md)) |
-| Platform | **Epic Games Launcher · Windows x64** |
 
-Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we’d welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
+Development is active, and in-game testing is moving slowly as time allows. If you have a copy of the game and want to try a development build with a friend, we'd welcome your help. Pick a case from the [Career testing checklist](docs/career-testing.md) or share a bug you ran into. Include your game and mod versions, whether you were hosting or joining, how you connected, and what you did before it happened. [Join the Discord](https://discord.gg/fVJZtqKYrc) · [Report an issue on GitHub](https://github.com/m12labs/PCBS2-Coop/issues) · [Follow the roadmap](plan.md)
 
 ## What's synced?
 
@@ -74,10 +77,9 @@ In your repository checkout, install the pinned BepInEx loader. The script verif
 .\scripts\Install-Loader.ps1
 ```
 
-Launch the game once through Epic Games Launcher and quit so BepInEx generates `BepInEx\interop`. Fetch and verify the pinned build dependency, then build and deploy the plugin to `<GameDir>\BepInEx\plugins\PCBS2Coop`.
+Launch the game once through Epic Games Launcher and quit so BepInEx generates `BepInEx\interop`. Then build and deploy the plugin to `<GameDir>\BepInEx\plugins\PCBS2Coop`.
 
 ```powershell
-.\scripts\Get-Steamworks.ps1
 dotnet build PCBS2Coop.sln -c Release
 ```
 
@@ -92,7 +94,7 @@ To remove the loader again, run `.\scripts\Uninstall-Loader.ps1`. It restores or
 Launch PCBS2 through Epic Games Launcher, then open `<GameDir>\BepInEx\LogOutput.log` and look for:
 
 ```text
-[Info   :PCBS2 Coop] PCBS2 Coop 0.120 loaded.
+[Info   :PCBS2 Coop] PCBS2 Coop 0.121 loaded.
 ```
 
 The main menu also gains a **Co-op** entry above Options, and a GitHub icon with the mod version in the bottom row.
@@ -103,10 +105,10 @@ Both players launch their own copy through **Epic Games Launcher** and need the 
 
 - **Host Free Build:** **New Game** names and starts a world, **Continue** opens the most recently saved one, and **Load Game** lists them all. Each world has its own autosave, shown as "(auto)".
 - **Host Career:** the same New Game, Continue and Load Game choices for the Career mode under development.
-- **Join a Friend:** paste the host's invite code and choose **Join by Code**. For direct IP, choose **Join by IP**, enter the host's IPv4 address and port (default `7777`), then click **Connect**.
+- **Join a Friend:** paste the host's Epic invite code and choose **Join by Code**. For direct IP, choose **Join by IP**, enter the host's IPv4 address and port (default `7777`), then click **Connect**.
 - **Co-op Options:** choose **Epic** or **Direct IP**. Set the host port, autosave interval, and whether to show player models or just name tags.
 
-**Epic join codes.** Host through Epic, open the pause menu after the workshop loads, and click **Copy Invite Code**. The guest opens **Co-op → Join a Friend** and pastes it. EOS tries a direct connection and can fall back to its relay. The code works while the host's lobby is open.
+**Epic invite codes.** Host through Epic, open the pause menu after the workshop loads, and click **Copy Invite Code**. The guest opens **Co-op → Join a Friend** and pastes it. EOS tries a direct connection and can fall back to its relay. The code works while the host's lobby is open.
 
 Starting the game and creating an Epic lobby passed on the Epic install. A guest loading the world from a second PC over direct P2P and relay is a playtest target.
 

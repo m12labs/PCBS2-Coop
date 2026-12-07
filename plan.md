@@ -8,7 +8,7 @@ Implementation status belongs in [docs/sync-progress.md](docs/sync-progress.md).
 
 - The [four-player architecture plan](docs/four-player-plan.md) records the December 3, 2026 decisions for shared screw work, per-guest admission and repair, and the save-format cutoff. The current build still supports two players.
 - Broad static audit completed; asset/runtime verification and individual native-path gaps remain recorded in the audit.
-- Two players share the supported Free Build workshop over LAN or Steam. In 0.57, the automatic PSU splitter passed live and after cold Continue and guest admission, closing all 90 applicable gameplay checks. One Delidding table case is inapplicable. [Sync tracker](docs/sync-progress.md) · [Gameplay checklist](docs/needs_testing.md)
+- Two players share the supported Free Build workshop over LAN/direct IP or Epic (Steam was removed in 0.121). In 0.57, the automatic PSU splitter passed live and after cold Continue and guest admission, closing all 90 applicable gameplay checks. One Delidding table case is inapplicable. [Sync tracker](docs/sync-progress.md) · [Gameplay checklist](docs/needs_testing.md)
 - The gameplay pass covers standard building, cabling and power, tuning, save/rejoin, specialist tools, water cooling, customization and the workshop. The remaining Free Build work belongs to phases 13 and 14.
 - Phase 13 tracks remote presentation and remains open. The owner skipped phase 14 for now and moved Career planning ahead of Free Build release acceptance.
 - The player-model stage is complete. The owner confirmed Mannequiny and its activity poses in PCBS2 co-op. [Player model](docs/playermodel.md)
@@ -871,7 +871,7 @@ Implement the statically evidenced Career sync across 15–17 and run the build 
 | Task | Work and completion condition |
 | --- | --- |
 | **18a. Fault and save recovery sweep** | **Coded in 0.67, not run in game.** [0.67 implementation](docs/audit/phase-18.md#067-implementation-fault-and-save-recovery-sweep-18a) and the [Career factor outcomes](docs/audit/phase-18.md#career-factor-outcomes-18a): Career fault model tests on both games, a save that waits for the client's running job actions, and an interrupted renovation's save that binds afresh. The runtime half of this row moves to 18b. CP-024–028, 055–059, SS generation/order/save factors, V-14–18. Run the [phase 18 audit](docs/audit/phase-18.md) matrix. Verify duplicate/stale requests, disconnect at irreversible boundaries, bad pairs, cold resume and old Free Build pair compatibility. |
-| **18b. Full two-game loop and gap fixes** | Run the [Career checklist](docs/career-testing.md) on isolated saves with both actor roles, LAN and Steam, two machines, contention, busy days, Free Build regressions and performance measurements. File and retest observed gaps. Close Career only when the supported loop passes and each remaining factor has an evidence-backed disposition. |
+| **18b. Full two-game loop and gap fixes** | Run the [Career checklist](docs/career-testing.md) on isolated saves with both actor roles, Direct IP and Epic, two machines, contention, busy days, Free Build regressions and performance measurements. File and retest observed gaps. Close Career only when the supported loop passes and each remaining factor has an evidence-backed disposition. |
 
 ## Coverage rule for focused subplans
 

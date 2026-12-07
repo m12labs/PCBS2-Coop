@@ -178,18 +178,15 @@ internal sealed class CoopMenu
     private void RefreshJoin() => Ui.SetText(JoinButton.transform.Find("Subtext") ?? Ui.Child(JoinButton.transform, "Text"), CoopSettings.Method switch
     {
         CoopConnectionMethod.Epic => EosBootstrap.FriendsEnabled ? "Epic friends, join codes, or Direct IP" : "Use an Epic join code or connect by IP",
-        CoopConnectionMethod.LegacySteam => "Accept a Steam invite or join by IP",
         _ => "Connect to a host by IP address",
     });
 
     public void ShowCoop(bool instant = false) => Go(true, instant);
     public void ShowMain() => Go(false, false);
 
-    /// <summary>Show a message over the co-op list (for example why a Steam join failed).</summary>
+    /// <summary>Show a message over the co-op list (for example why a join failed).</summary>
     public void ShowMessage(string text, bool rejoin = false) { Go(true, true); Dialog.OpenMessage(text, rejoin: rejoin); }
 
-    /// <summary>A Steam invite was accepted: show the co-op list with the joining popup.</summary>
-    public void ShowSteamJoining() { Go(true, true); Dialog.OpenSteamJoining(); }
     public void ShowEpicJoining() { Go(true, true); Dialog.OpenEpicJoining(); }
 
     /// <summary>Open the New Game popup (used by the diagnostics plugin's probes).</summary>

@@ -248,7 +248,7 @@ internal static class TransportTests
         private readonly Queue<Action> _events = new();
         private readonly Queue<byte[]> _frames = new();
         public int RetryPolls;
-        public string Name => "Fake Steam";
+        public string Name => "Fake relay";
         public bool IsConnected { get; private set; }
         public int PingMs => 1;
         public Func<byte[], string?>? ValidateHello { get; set; }

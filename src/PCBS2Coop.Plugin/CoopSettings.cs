@@ -3,7 +3,7 @@ using PCBS2Coop.Network;
 
 namespace PCBS2Coop;
 
-internal enum CoopConnectionMethod { Epic, DirectIp, LegacySteam }
+internal enum CoopConnectionMethod { Epic, DirectIp }
 
 /// <summary>Co-op settings remembered in the BepInEx config.
 /// A test run (<see cref="DiagnosticsHooks.TestRun"/>) uses 127.0.0.1 and the default port and never changes the owner's settings.</summary>
@@ -25,7 +25,7 @@ internal static class CoopSettings
     public static void Init(ConfigFile config)
     {
         _method = config.Bind("Connection", "Method", nameof(CoopConnectionMethod.Epic),
-            "Co-op connection method. Choose Epic or DirectIp in Co-op Options. Set LegacySteam and restart to use the old Steam integration.");
+            "Co-op connection method: Epic or DirectIp. Choose it in Co-op Options.");
         _lastIp = config.Bind("Connection", "LastIp", "127.0.0.1", "The host IP address last used in Join a Friend.");
         _port = config.Bind("Connection", "Port", Protocol.DefaultPort, "LAN port this PC hosts on (1-65535).");
         _joinPort = config.Bind("Connection", "LastJoinPort", Protocol.DefaultPort, "The host port last used in Join a Friend.");
@@ -40,7 +40,6 @@ internal static class CoopSettings
         get => DiagnosticsHooks.Connection ?? _method?.Value switch
             {
                 "LAN" or nameof(CoopConnectionMethod.DirectIp) => CoopConnectionMethod.DirectIp,
-                nameof(CoopConnectionMethod.LegacySteam) => CoopConnectionMethod.LegacySteam,
                 _ => CoopConnectionMethod.Epic,
             };
         set { if (_method != null && !Fixed) _method.Value = value.ToString(); }
